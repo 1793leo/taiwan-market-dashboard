@@ -1,0 +1,55 @@
+name: 盤中均線
+
+# 由 Cloudflare Worker 於 09:20 觸發（GitHub 排程為備援，常延遲）
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "20 1 * * 1-5"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: intraday
+  cancel-in-progress: false
+
+jobs:
+  intraday:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - name: 準備 live 分支
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git worktree add -f --detach "$RUNNER_TEMP/live"
+          cd "$RUNNER_TEMP/live"
+          git checkout -q --orphan live-work
+          git rm -rfq . >/dev/null
+          echo '{}' > intraday.json
+          git add intraday.json
+          git commit -q -m "live init"
+      - name: 盤中每分鐘統計
+        env:
+          TZ: Asia/Taipei
+        run: python scripts/intraday.py --livedir "$RUNNER_TEMP/live"
+      - name: Commit 當日資料
+        if: always()
+        run: |
+          git add data/intraday || true
+          if git diff --cached --quiet; then
+            echo "no data"
+          else
+            git commit -m "data: 盤中均線 $(TZ=Asia/Taipei date +%F)"
+            for i in 1 2 3 4 5; do
+              git pull --rebase -X theirs origin main && git push && break
+              sleep 10
+            done
+          fi

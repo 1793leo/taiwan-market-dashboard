@@ -19,6 +19,7 @@
  */
 const REPO = '1793leo/taiwan-market-dashboard';
 const SCHEDULE = [   // [台北時間 HH:MM（需為 5 分鐘的倍數）, 星期（1=一 … 5=五）, workflow]
+  ['09:20', [1, 2, 3, 4, 5], 'intraday.yml'], // 盤中均線（09:30 起每分鐘）
   ['10:10', [1, 2, 3, 4, 5], 'broker.yml'],   // 櫃買熱門股
   ['11:10', [1, 2, 3, 4, 5], 'broker.yml'],
   ['12:10', [1, 2, 3, 4, 5], 'broker.yml'],
@@ -51,7 +52,7 @@ async function dispatch(workflow, env) {
   if (r.status !== 204) throw new Error(`GitHub ${r.status}: ${(await r.text()).slice(0, 200)}`);
 }
 
-const VERSION = 6;
+const VERSION = 7;
 const ALLOWED_ORIGINS = [
   'https://1793leo.github.io',
   'http://localhost:8000',
