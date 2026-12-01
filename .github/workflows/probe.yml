@@ -6,25 +6,30 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - run: pip install -q requests
       - run: |
           python3 - <<'PY'
-          import requests, json, re
+          import requests, time, csv
           UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130.0 Safari/537.36"}
-          r = requests.get("https://mis.twse.com.tw/stock/api/getStockInfo.jsp", params={"ex_ch": "tse_2330.tw|otc_6488.tw|tse_t00.tw|otc_o00.tw", "json": "1", "delay": "0"}, headers=UA, timeout=20)
-          for x in r.json().get("msgArray", []): print("MIS", json.dumps(x, ensure_ascii=False)[:900])
-          for u in ("https://tw.stock.yahoo.com/_td-stock/api/resource/StockServices.stockList;fields=avgPrice%2Corderbook;symbols=2330.TW",
-                    "https://tw.stock.yahoo.com/_td-stock/api/resource/StockServices.quote;symbols=2330.TW",
-                    "https://tw.stock.yahoo.com/_td-stock/api/resource/FinanceChartService.ApacLibraCharts;symbols=%5B%222330.TW%22%5D;type=tick",
-                    "https://tw.stock.yahoo.com/_td-stock/api/resource/StockServices.getClassQuotes;exchange=TAI;offset=0;sectorId=40",
-                    "https://tw.stock.yahoo.com/_td-stock/api/resource/StockServices.rank;exchange=TAI;limit=5;period=1D;sortBy=-volume"):
-              try:
-                  r = requests.get(u, headers=UA, timeout=20); t = r.text
-                  print("YH", r.status_code, u[60:140], t[:1500])
-                  for k in ("avg", "Avg", "average", "Average"):
-                      for m in list(re.finditer(k, t))[:3]: print("   YK", k, t[max(0, m.start()-80): m.start()+80])
-              except Exception as e: print("YH ERR", u, e)
-          h = requests.get("https://tw.stock.yahoo.com/quote/2330", headers=UA, timeout=20).text
-          i = h.find("均價"); print("YQ", h[max(0, i-200): i+600] if i >= 0 else -1)
-          for m in list(re.finditer(r'"(avgPrice|averagePrice|vwap|VWAP)"\s*:\s*[^,]+', h))[:5]: print("YQK", m.group(0))
+          tw = [r["code"] for r in csv.DictReader(open("data/shares_twse.csv"))]
+          ot = [r["code"] for r in csv.DictReader(open("data/shares_tpex.csv"))]
+          print("N", len(tw), len(ot))
+          base = "https://tw.stock.yahoo.com/_td-stock/api/resource/StockServices.stockList;fields=avgPrice;symbols="
+          for n in (50, 100, 200, 400):
+              syms = ",".join(c + ".TW" for c in tw[:n])
+              t = time.time(); r = requests.get(base + requests.utils.quote(syms, safe=""), headers=UA, timeout=30)
+              try: j = r.json(); print("BATCH", n, r.status_code, len(j), round(time.time()-t, 2), "avg ok", sum(1 for x in j if x.get("avgPrice")))
+              except Exception: print("BATCH", n, r.status_code, r.text[:200])
+          syms = ",".join(c + ".TWO" for c in ot[:100])
+          r = requests.get(base + requests.utils.quote(syms, safe=""), headers=UA, timeout=30); j = r.json()
+          print("OTC", len(j), j[0]["symbol"], j[0].get("avgPrice"), j[0]["price"], j[0].get("volume"))
+          # full sweep timing
+          t = time.time(); got = 0
+          for mk, codes, sfx in (("tw", tw, ".TW"), ("ot", ot, ".TWO")):
+              for i in range(0, len(codes), 200):
+                  r = requests.get(base + requests.utils.quote(",".join(c + sfx for c in codes[i:i+200]), safe=""), headers=UA, timeout=30)
+                  got += len(r.json())
+          print("SWEEP", got, round(time.time() - t, 1))
+          x = [x for x in j if x.get("volume") in ("0", 0)][:2]; print("NOVOL", [(y["symbol"], y.get("avgPrice"), y["price"]) for y in x])
           PY
