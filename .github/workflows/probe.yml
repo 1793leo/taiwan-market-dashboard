@@ -6,19 +6,25 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
-      - run: pip install -q requests pandas lxml
+      - run: pip install -q requests
       - run: |
           python3 - <<'PY'
-          import sys; sys.path.insert(0, "scripts")
-          import etf, json
-          from pathlib import Path
-          etf.backfill(Path("out"), "2026-10-02", "2026-10-06", ["00981A", "00403A"])
-          for p in sorted(Path("out/etf").glob("*/*.json")):
-              d = json.loads(p.read_text())
-              s = d["summary"]
-              print("DOC", p.parent.name, d["date"], "stk", len(d["stocks"]), "fut", len(d["futures"]), "kind", len(d["inkind"]),
-                    "sumw", round(sum(x["w"] or 0 for x in d["stocks"]), 1), "nav", s.get("nav"), "os", s.get("osunit"), "diff", s.get("issuesdiff"), "ann", d.get("ann_date"), d["stocks"][:1])
+          import requests, json, re
+          UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130.0 Safari/537.36"}
+          r = requests.get("https://mis.twse.com.tw/stock/api/getStockInfo.jsp", params={"ex_ch": "tse_2330.tw|otc_6488.tw|tse_t00.tw|otc_o00.tw", "json": "1", "delay": "0"}, headers=UA, timeout=20)
+          for x in r.json().get("msgArray", []): print("MIS", json.dumps(x, ensure_ascii=False)[:900])
+          for u in ("https://tw.stock.yahoo.com/_td-stock/api/resource/StockServices.stockList;fields=avgPrice%2Corderbook;symbols=2330.TW",
+                    "https://tw.stock.yahoo.com/_td-stock/api/resource/StockServices.quote;symbols=2330.TW",
+                    "https://tw.stock.yahoo.com/_td-stock/api/resource/FinanceChartService.ApacLibraCharts;symbols=%5B%222330.TW%22%5D;type=tick",
+                    "https://tw.stock.yahoo.com/_td-stock/api/resource/StockServices.getClassQuotes;exchange=TAI;offset=0;sectorId=40",
+                    "https://tw.stock.yahoo.com/_td-stock/api/resource/StockServices.rank;exchange=TAI;limit=5;period=1D;sortBy=-volume"):
+              try:
+                  r = requests.get(u, headers=UA, timeout=20); t = r.text
+                  print("YH", r.status_code, u[60:140], t[:1500])
+                  for k in ("avg", "Avg", "average", "Average"):
+                      for m in list(re.finditer(k, t))[:3]: print("   YK", k, t[max(0, m.start()-80): m.start()+80])
+              except Exception as e: print("YH ERR", u, e)
+          h = requests.get("https://tw.stock.yahoo.com/quote/2330", headers=UA, timeout=20).text
+          i = h.find("均價"); print("YQ", h[max(0, i-200): i+600] if i >= 0 else -1)
+          for m in list(re.finditer(r'"(avgPrice|averagePrice|vwap|VWAP)"\s*:\s*[^,]+', h))[:5]: print("YQK", m.group(0))
           PY
