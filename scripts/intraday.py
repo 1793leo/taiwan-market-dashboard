@@ -106,10 +106,19 @@ def index_quotes() -> dict:
 
 
 def push_live(doc: dict, workdir: Path):
-    """把最新資料推到 live 分支（只保留一個 commit，避免分支膨脹）"""
-    (workdir / "intraday.json").write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    """把最新資料推到 live 分支（只保留一個 commit，避免分支膨脹）。
+    raw.githubusercontent.com 會快取同一網址 5 分鐘（忽略查詢參數），所以每分鐘另存 m/HHMM.json，
+    網頁依時間組出最新一分鐘的檔名讀取；只保留最近 6 分鐘的檔案。"""
+    body = json.dumps(doc, ensure_ascii=False, separators=(",", ":"))
+    (workdir / "intraday.json").write_text(body, encoding="utf-8")
+    m = workdir / "m"
+    m.mkdir(exist_ok=True)
+    if doc["points"]:
+        (m / f"{doc['points'][-1]['t'].replace(':', '')}.json").write_text(body, encoding="utf-8")
+    for old in sorted(m.glob("*.json"))[:-6]:
+        old.unlink()
     g = ["git", "-C", str(workdir)]
-    subprocess.run(g + ["add", "intraday.json"], check=True)
+    subprocess.run(g + ["add", "-A", "."], check=True)
     subprocess.run(g + ["-c", "user.name=github-actions[bot]",
                         "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com",
                         "commit", "-q", "--amend", "-m", f"live {doc['date']} {doc['points'][-1]['t'] if doc['points'] else ''}"],
@@ -128,12 +137,21 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--once", action="store_true", help="只抓一次（測試用）")
     ap.add_argument("--livedir", default="", help="live 分支的工作目錄")
+    ap.add_argument("--seed", default="", help="中途重新啟動時，接續 live 分支上已有的當日資料")
     a = ap.parse_args()
 
     universe = {"tw": codes("tw"), "ot": codes("ot")}
     today = now().date().isoformat()
     p = DATA / "intraday" / f"{today}.json"
     doc = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {"date": today, "points": []}
+    if a.seed and Path(a.seed).exists():
+        try:
+            sd = json.loads(Path(a.seed).read_text(encoding="utf-8"))
+            if sd.get("date") == today and len(sd.get("points", [])) > len(doc["points"]):
+                doc = sd
+                print(f"接續 live 資料 {len(doc['points'])} 筆")
+        except ValueError:
+            pass
     doc.setdefault("prev", {})
     livedir = Path(a.livedir) if a.livedir else None
 

@@ -84,6 +84,16 @@ def write_ma_live(stocks: pd.DataFrame, site: Path):
     print(f"ma_live {last}: 上市 {len(out['tse'])} 上櫃 {len(out['otc'])}")
 
 
+def write_intraday(data: Path, site: Path):
+    """盤中均線：複製每日檔案並輸出日期清單"""
+    files = sorted((data / "intraday").glob("20*.json"))
+    out = site / "data" / "intraday"
+    out.mkdir(parents=True, exist_ok=True)
+    for p in files:
+        shutil.copy2(p, out / p.name)
+    (out / "index.json").write_text(json.dumps([p.stem for p in files]), encoding="utf-8")
+
+
 def build(data: Path, site: Path, start: dt.date | None = None):
     tx = pd.read_csv(data / "taiex.csv")
     tx = tx[tx["turnover"].notna()]          # 排除盤中未收盤的當日指數（無成交金額）
@@ -127,6 +137,7 @@ def build(data: Path, site: Path, start: dt.date | None = None):
     post.write(data, site)
     etf.write(data, site)
     trust.write(data, site)
+    write_intraday(data, site)
     bl = data / "broker" / "latest.json"
     if bl.exists():
         shutil.copy2(bl, site / "data" / "broker.json")

@@ -19,6 +19,7 @@
   </div>
   <nav class="tabs" role="tablist">
     <button class="tab active" data-tab="ma-trend" role="tab">市場均線風向</button>
+    <button class="tab" data-tab="intra" role="tab">盤中均線</button>
     <button class="tab" data-tab="contrib" role="tab">貢獻點數</button>
     <button class="tab" data-tab="hot" role="tab">成交重心股</button>
     <button class="tab" data-tab="block" role="tab">鉅額交易</button>
@@ -64,6 +65,30 @@
     <p class="note">
       家數以「收盤價 &gt; 個股自身近 N 個有成交日收盤均價」計算；分母為當日有收盤價且已有 N 日資料的普通股（排除 ETF、權證、特別股、TDR、可轉債）。股價未還原除權息。成交量柱為大盤成交金額（億元）。資料來源：臺灣證券交易所、證券櫃檯買賣中心。
     </p>
+  </section>
+
+  <section id="tab-intra" class="panel">
+    <div class="ct-head">
+      <div class="seg" id="in-mk"><button data-m="tw" class="on">上市</button><button data-m="ot">上櫃</button></div>
+      <select id="in-date" class="pt-sel" aria-label="選擇日期"></select>
+      <span id="in-status" class="pill">載入中…</span>
+      <span id="in-time" class="ct-time"></span>
+    </div>
+    <div class="cards">
+      <div class="card"><div class="k" id="in-idxname">加權指數</div><div class="v" id="in-idx">—</div><div class="d" id="in-idxchg">—</div></div>
+      <div class="card"><div class="k">股價在均價之上</div><div class="v up" id="in-up">—</div><div class="d" id="in-upp">—</div></div>
+      <div class="card"><div class="k">股價在均價之下</div><div class="v down" id="in-dn">—</div><div class="d" id="in-dnp">—</div></div>
+      <div class="card"><div class="k">成交值（普通股）</div><div class="v" id="in-turn">—</div><div class="d" id="in-eq">—</div></div>
+    </div>
+    <div class="chartbox">
+      <div class="legend" id="lg-in1"></div>
+      <div id="chart-in1" class="chart tall"></div>
+    </div>
+    <div class="chartbox">
+      <div class="legend" id="lg-in2"></div>
+      <div id="chart-in2" class="chart"></div>
+    </div>
+    <p class="note">每個交易日 09:30 起每 1 分鐘更新一次（網頁開著時自動刷新）。個股「盤中均價」直接取自 Yahoo 股市報價 API 提供的均價（avgPrice），與當下成交價比較：成交價 ＞ 均價 計入「均價之上」，＜ 均價 計入「均價之下」，相等另計；尚未成交的個股不列入。範圍為上市、上櫃普通股（排除 ETF、權證、特別股等）。指數取自證交所 MIS；柱狀圖為每分鐘普通股成交值（億元）。下拉選單可回看過去的交易日。</p>
   </section>
 
   <section id="tab-contrib" class="panel">
@@ -394,5 +419,6 @@
 <script src="assets/etf.js"></script>
 <script src="assets/etf_all.js"></script>
 <script src="assets/trust.js"></script>
+<script src="assets/intraday.js"></script>
 </body>
 </html>

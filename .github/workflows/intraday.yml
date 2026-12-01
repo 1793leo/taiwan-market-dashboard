@@ -29,6 +29,7 @@ jobs:
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch -q origin live && git show origin/live:intraday.json > "$RUNNER_TEMP/seed.json" || true
           git worktree add -f --detach "$RUNNER_TEMP/live"
           cd "$RUNNER_TEMP/live"
           git checkout -q --orphan live-work
@@ -39,7 +40,7 @@ jobs:
       - name: 盤中每分鐘統計
         env:
           TZ: Asia/Taipei
-        run: python scripts/intraday.py --livedir "$RUNNER_TEMP/live"
+        run: python scripts/intraday.py --livedir "$RUNNER_TEMP/live" --seed "$RUNNER_TEMP/seed.json"
       - name: Commit 當日資料
         if: always()
         run: |
