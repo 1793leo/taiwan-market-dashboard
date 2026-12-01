@@ -20,7 +20,9 @@ jobs:
               for x in requests.get("https://tw.stock.yahoo.com/_td-stock/api/resource/FinanceChartService.ApacLibraCharts;symbols=" + quote(json.dumps(s)) + ";type=tick", headers=UA, timeout=60).json():
                   ch[x["symbol"]] = x["chart"]["indicators"]["quote"][0]
               for x in requests.get("https://tw.stock.yahoo.com/_td-stock/api/resource/StockServices.stockList;fields=avgPrice;symbols=" + quote(",".join(s), safe=""), headers=UA, timeout=60).json():
-                  av[x["symbol"]] = (float(x["avgPrice"]) if x.get("avgPrice") else None, float(x["price"]["raw"]) if x.get("price") else None)
+                  
+                  try: av[x["symbol"]] = (float(x["avgPrice"]), float(x["price"]["raw"]))
+                  except Exception: pass
           res = {"close": [0, 0], "typ": [0, 0]}
           errs = {"close": [], "typ": []}
           for s, q in ch.items():
