@@ -6,32 +6,36 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - run: pip install -q requests
       - run: |
           python3 - <<'PY'
-          import requests, json, time
+          import requests, json, csv, re
           from urllib.parse import quote
           UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130.0 Safari/537.36"}
-          syms = ["2330.TW", "2317.TW", "2302.TW", "6488.TWO", "^TWII", "^TWOII"]
-          u = "https://tw.stock.yahoo.com/_td-stock/api/resource/FinanceChartService.ApacLibraCharts;symbols=" + quote(json.dumps(syms[:3])) + ";type=tick"
-          r = requests.get(u, headers=UA, timeout=30); j = r.json()
-          print("N", len(j), [x["symbol"] for x in j])
-          c = j[0]["chart"]
-          print("KEYS", list(c.keys()), list(c.get("indicators", {}).keys()))
-          q = c["indicators"]["quote"][0]; print("QK", list(q.keys()), len(c["timestamp"]))
-          print("SAMPLE", c["timestamp"][:3], {k: v[:3] for k, v in q.items()})
-          print("QUOTE", json.dumps(j[0].get("quote", {}), ensure_ascii=False)[:400])
-          # accuracy: vwap from close*vol vs avgPrice
-          for x in j:
-              q = x["chart"]["indicators"]["quote"][0]
-              pv = sum((c or 0) * (v or 0) for c, v in zip(q["close"], q["volume"])); vv = sum(v or 0 for v in q["volume"])
-              print("VWAP", x["symbol"], round(pv / vv, 3) if vv else None, (x.get("quote") or {}).get("avgPrice"))
-          for s in ("^TWII", "^TWOII", "6488.TWO"):
-              u = "https://tw.stock.yahoo.com/_td-stock/api/resource/FinanceChartService.ApacLibraCharts;symbols=" + quote(json.dumps([s])) + ";type=tick"
-              x = requests.get(u, headers=UA, timeout=30).json()
-              print("ONE", s, len(x), x and len(x[0]["chart"]["timestamp"]), x and x[0]["chart"]["indicators"]["quote"][0]["close"][:2])
-          for n in (10, 20, 50):
-              import csv
-              u = "https://tw.stock.yahoo.com/_td-stock/api/resource/FinanceChartService.ApacLibraCharts;symbols=" + quote(json.dumps([f"{c}.TW" for c in ["2330","2317","2454","2308","2881","2882","2891","2303","2412","1301"]*5][:n])) + ";type=tick"
-              t = time.time(); r = requests.get(u, headers=UA, timeout=60); print("MULTI", n, r.status_code, len(r.json()) if r.ok else r.text[:100], round(time.time()-t, 2))
+          cs = [r["code"] for r in csv.DictReader(open("data/shares_twse.csv")) if re.match(r"^[1-9]\d{3}$", r["code"])][:300]
+          ch, av = {}, {}
+          for i in range(0, len(cs), 50):
+              s = [c + ".TW" for c in cs[i:i+50]]
+              for x in requests.get("https://tw.stock.yahoo.com/_td-stock/api/resource/FinanceChartService.ApacLibraCharts;symbols=" + quote(json.dumps(s)) + ";type=tick", headers=UA, timeout=60).json():
+                  ch[x["symbol"]] = x["chart"]["indicators"]["quote"][0]
+              for x in requests.get("https://tw.stock.yahoo.com/_td-stock/api/resource/StockServices.stockList;fields=avgPrice;symbols=" + quote(",".join(s), safe=""), headers=UA, timeout=60).json():
+                  av[x["symbol"]] = (float(x["avgPrice"]) if x.get("avgPrice") else None, float(x["price"]["raw"]) if x.get("price") else None)
+          res = {"close": [0, 0], "typ": [0, 0]}
+          errs = {"close": [], "typ": []}
+          for s, q in ch.items():
+              a, p = av.get(s, (None, None))
+              if not a or not p: continue
+              for k in res:
+                  pv = vv = 0
+                  for o, h, l, c, v in zip(q["open"], q["high"], q["low"], q["close"], q["volume"]):
+                      if not v or c is None: continue
+                      px = c if k == "close" else (h + l + c) / 3
+                      pv += px * v; vv += v
+                  if not vv: continue
+                  e = pv / vv
+                  errs[k].append(abs(e - a) / a * 100)
+                  res[k][0] += 1; res[k][1] += ((p > e) - (p < e)) == ((p > a) - (p < a))
+          for k in res: 
+              es = sorted(errs[k]); print("ACC", k, "n", res[k][0], "上下判斷一致", res[k][1], "median err%", round(es[len(es)//2], 4), "p90", round(es[int(len(es)*.9)], 4))
           PY
