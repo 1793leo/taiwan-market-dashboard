@@ -18,7 +18,7 @@
     const base = {
       layout: { background: { type: 'solid', color: 'transparent' }, textColor: C.muted, fontFamily: 'JetBrains Mono, monospace' },
       grid: { vertLines: { color: C.grid }, horzLines: { color: C.grid } },
-      rightPriceScale: { borderColor: C.line, minimumWidth: 70 },
+      rightPriceScale: { borderColor: C.line, minimumWidth: 80 },
       timeScale: { borderColor: C.line, timeVisible: true, secondsVisible: false, fixLeftEdge: true, fixRightEdge: true },
       crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
       localization: { locale: 'zh-TW', timeFormatter: (t) => new Date(t * 1000).toISOString().slice(11, 16) },
@@ -36,9 +36,21 @@
     // 兩張圖時間軸同步
     const sync = (a, b) => a.timeScale().subscribeVisibleLogicalRangeChange((r) => r && b.timeScale().setVisibleLogicalRange(r));
     sync(c1, c2); sync(c2, c1);
-    const onMove = (p) => legend(p && p.time ? p.time : null);
-    c1.subscribeCrosshairMove(onMove); c2.subscribeCrosshairMove(onMove);
-    return { c1, c2, idx, vol, up, dn, prevLine: null };
+    const out = { c1, c2, idx, vol, up, dn, prevLine: null };
+    // 查價線（十字線）同步：在任一張圖移動時，另一張圖同一時間也顯示查價線
+    let syncing = false;
+    const follow = (src, dst, dstSeries, key) => src.subscribeCrosshairMove((p) => {
+      legend(p && p.time ? p.time : null);
+      if (syncing) return;
+      syncing = true;
+      const r = p && p.time ? rows.find((x) => x.time === p.time) : null;
+      if (r && r[key] != null) dst.setCrosshairPosition(r[key], p.time, dstSeries);
+      else dst.clearCrosshairPosition();
+      syncing = false;
+    });
+    follow(c1, c2, up, 'up');
+    follow(c2, c1, idx, 'idx');
+    return out;
   }
 
   let rows = [];
