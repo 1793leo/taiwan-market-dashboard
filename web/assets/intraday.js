@@ -49,7 +49,7 @@
     const pts = doc.points.filter((p) => p[mk]);
     rows = pts.map((p, i) => {
       const v = p[mk], pv = i ? pts[i - 1][mk] : null;
-      return { time: ts(d, p.t), t: p.t, up: v[0], dn: v[1], eq: v[2], n: v[3], turn: v[4], idx: v[5],
+      return { time: ts(d, p.t), t: p.t, est: !!p.e, up: v[0], dn: v[1], eq: v[2], n: v[3], turn: v[4], idx: v[5],
         bar: pv ? Math.max(0, (v[4] - pv[4]) / 100) : null };
     });
     // 09:30–13:30 整段時間軸（空白部分預留）
@@ -62,8 +62,10 @@
     const withBlank = (arr) => [...arr, ...blank.filter((t) => !have.has(t)).map((time) => ({ time }))].sort((a, b) => a.time - b.time);
     charts.idx.setData(withBlank(rows.filter((r) => r.idx != null).map((r) => ({ time: r.time, value: r.idx }))));
     charts.vol.setData(rows.filter((r) => r.bar != null).map((r) => ({ time: r.time, value: r.bar })));
-    charts.up.setData(withBlank(rows.map((r) => ({ time: r.time, value: r.up }))));
-    charts.dn.setData(rows.map((r) => ({ time: r.time, value: r.dn })));
+    // 回推估算的分鐘用淡色顯示
+    const fade = (c) => c + '66';
+    charts.up.setData(withBlank(rows.map((r) => ({ time: r.time, value: r.up, ...(r.est ? { color: fade(C.up) } : {}) }))));
+    charts.dn.setData(rows.map((r) => ({ time: r.time, value: r.dn, ...(r.est ? { color: fade(C.down) } : {}) })));
     const prev = (doc.prev || {})[mk];
     if (charts.prevLine) charts.idx.removePriceLine(charts.prevLine);
     charts.prevLine = prev ? charts.idx.createPriceLine({ price: prev, color: C.muted, lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '昨收' }) : null;
@@ -93,7 +95,7 @@
     if (!r) { $('lg-in1').innerHTML = `<b>${NAME[mk]}</b>`; $('lg-in2').innerHTML = '<b>股價在盤中均價上／下家數</b>'; return; }
     $('lg-in1').innerHTML = `<b>${NAME[mk]}</b> <span class="muted">${r.t}</span> <b style="color:#f5c518">${fmt(r.idx, 2)}</b>
       <span class="muted">每分鐘成交值</span> <b style="color:#c026d3">${r.bar == null ? '—' : fmt(r.bar, 1) + ' 億'}</b>`;
-    $('lg-in2').innerHTML = `<b>股價在盤中均價上／下家數</b> <span class="muted">${r.t}</span>
+    $('lg-in2').innerHTML = `<b>股價在盤中均價上／下家數</b> <span class="muted">${r.t}${r.est ? '（回推估算）' : ''}</span>
       <span class="up">均價上 <b>${fmt(r.up)}</b></span> <span class="down">均價下 <b>${fmt(r.dn)}</b></span>
       <span class="muted">平 ${fmt(r.eq)} · 上 / 下 ＝ ${r.dn ? fmt(r.up / r.dn, 2) : '—'}</span>`;
   }

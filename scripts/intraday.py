@@ -105,6 +105,97 @@ def index_quotes() -> dict:
     return out
 
 
+CHART = "https://tw.stock.yahoo.com/_td-stock/api/resource/FinanceChartService.ApacLibraCharts;symbols={};type=tick"
+
+
+def fetch_charts(symbols: list[str]) -> dict:
+    for attempt in range(3):
+        try:
+            r = requests.get(CHART.format(quote(json.dumps(symbols))), headers=UA, timeout=30)
+            r.raise_for_status()
+            return {x["symbol"]: x["chart"] for x in r.json()}
+        except Exception:  # noqa: BLE001
+            time.sleep(1 + attempt)
+    return {}
+
+
+def backfill(doc: dict, universe: dict[str, list[str]], until: str):
+    """
+    09:30 ~ until 之間缺少的分鐘，用 Yahoo 個股 1 分鐘 K 線回推（Yahoo 的 avgPrice 只有當下值，查不到過去）：
+    均價 = 累計 Σ(典型價 (H+L+C)/3 × 成交量) ÷ Σ 成交量，現價 = 該分鐘之前最後一筆收盤價。
+    回推的點標記 e=1。
+    """
+    have = {p["t"] for p in doc["points"]}
+    want = []
+    m = 9 * 60 + 30
+    while True:
+        hm = f"{m // 60:02d}:{m % 60:02d}"
+        if hm >= until or hm > END:
+            break
+        if hm not in have:
+            want.append(hm)
+        m += 1
+    if not want:
+        return
+    print(f"回推 {len(want)} 分鐘：{want[0]} ~ {want[-1]}")
+    jobs = []
+    for mk, cs in universe.items():
+        sfx = ".TW" if mk == "tw" else ".TWO"
+        jobs += [(mk, [c + sfx for c in cs[i:i + BATCH]]) for i in range(0, len(cs), BATCH)]
+    jobs += [("idx", ["^TWII", "^TWOII"])]
+    with ThreadPoolExecutor(8) as ex:
+        res = list(ex.map(lambda j: (j[0], fetch_charts(j[1])), jobs))
+    date = doc["date"]
+    base = dt.datetime.fromisoformat(date + "T00:00:00+08:00").timestamp()
+    sec = {hm: base + int(hm[:2]) * 3600 + int(hm[3:]) * 60 for hm in want}
+    acc = {hm: {mk: [0, 0, 0, 0, 0.0] for mk in universe} for hm in want}
+    idx = {hm: {} for hm in want}
+    for mk, charts in res:
+        for sym, c in charts.items():
+            q = (c.get("indicators") or {}).get("quote", [{}])[0]
+            bars = [(t, h, l, cl, v) for t, h, l, cl, v in zip(c.get("timestamp") or [], q.get("high", []), q.get("low", []),
+                                                                 q.get("close", []), q.get("volume", [])) if cl is not None]
+            if mk == "idx":
+                key = "tw" if sym == "^TWII" else "ot"
+                for hm in want:
+                    last = [cl for t, h, l, cl, v in bars if t < sec[hm]]
+                    if last:
+                        idx[hm][key] = round(last[-1], 2)
+                continue
+            pv = vv = 0.0
+            i = 0
+            for hm in want:              # want 依時間排序，逐步累加
+                while i < len(bars) and bars[i][0] < sec[hm]:
+                    t, h, l, cl, v = bars[i]
+                    if v:
+                        pv += (h + l + cl) / 3 * v
+                        vv += v
+                    i += 1
+                if not vv or i == 0:
+                    continue
+                price, avg = bars[i - 1][3], pv / vv
+                o = acc[hm][mk]
+                o[3] += 1
+                o[4] += pv * 1000 / 1e6          # 張 → 股，元 → 百萬元
+                if price > avg + 1e-9:
+                    o[0] += 1
+                elif price < avg - 1e-9:
+                    o[1] += 1
+                else:
+                    o[2] += 1
+    pts = []
+    for hm in want:
+        pt = {"t": hm, "e": 1}
+        for mk in universe:
+            o = acc[hm][mk]
+            pt[mk] = [o[0], o[1], o[2], o[3], round(o[4], 1), idx[hm].get(mk)]
+        if pt["tw"][3]:
+            pts.append(pt)
+    doc["points"] = sorted(doc["points"] + pts, key=lambda p: p["t"])
+    if pts:
+        print(f"回推完成 {pts[0]['t']} ~ {pts[-1]['t']}，例：{pts[-1]}")
+
+
 def push_live(doc: dict, workdir: Path):
     """把最新資料推到 live 分支（只保留一個 commit，避免分支膨脹）。
     raw.githubusercontent.com 會快取同一網址 5 分鐘（忽略查詢參數），所以每分鐘另存 m/HHMM.json，
@@ -158,6 +249,13 @@ def main():
     # 等到 09:30
     while not a.once and now().strftime("%H:%M") < START:
         time.sleep(15)
+
+    # 中途啟動（例如排程延遲）時，先把 09:30 之後缺少的分鐘回推補上
+    if START < now().strftime("%H:%M"):
+        try:
+            backfill(doc, universe, min(now().strftime("%H:%M"), "13:31"))
+        except Exception as e:  # noqa: BLE001
+            print("回推失敗", e)
 
     while True:
         t0 = now()
