@@ -112,13 +112,15 @@
   $('ea-q').addEventListener('input', render);
   $('ea-chg').addEventListener('change', render);
 
-  // 子分頁切換：持股總表時隱藏單一 ETF 的選單、卡片與日曆
+  // 子分頁切換：持股總表／調整日相關時隱藏單一 ETF 的選單、卡片與日曆
   document.querySelectorAll('#etf-sub button').forEach((b) => b.addEventListener('click', () => {
-    const all = b.dataset.s === 'all';
-    $('etf-all').hidden = !all;
-    document.querySelector('#tab-etf > .etf-cards').hidden = all;
-    document.querySelector('#tab-etf > .bk-layout').hidden = all;
-    ['etf-sel', 'etf-date', 'etf-upd'].forEach((id) => { $(id).hidden = all; });
-    if (all) init();
+    const s = b.dataset.s, solo = s === 'all' || s === 'adj';
+    $('etf-all').hidden = s !== 'all';
+    $('etf-adj').hidden = s !== 'adj';
+    document.querySelector('#tab-etf > .etf-cards').hidden = solo;
+    document.querySelector('#tab-etf > .bk-layout').hidden = solo;
+    ['etf-sel', 'etf-date', 'etf-upd'].forEach((id) => { $(id).hidden = solo; });
+    if (s === 'all') init();
+    if (s === 'adj' && window.etfAdjInit) window.etfAdjInit();
   }));
 })();

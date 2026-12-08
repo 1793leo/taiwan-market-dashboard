@@ -335,3 +335,23 @@ button.cal-day:hover { border-color: var(--b20); }
 .ea-stale { color: var(--muted); font-size: 11px; }
 @media (max-width: 720px) { .ea-cards { grid-template-columns: 1fr; } .ea-q { min-width: 0; flex: 1; } }
 [hidden] { display: none !important; }
+/* ETF 調整日相關 */
+.ej-h { font-size: 13px; font-weight: 600; margin: 14px 0 6px; }
+.ej-up { display: flex; flex-direction: column; gap: 6px; max-height: 340px; overflow: auto; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.ej-day { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12.5px; padding: 3px 0; border-bottom: 1px dashed var(--line); }
+.ej-day.today .ej-dd b { color: var(--up); }
+.ej-dd { min-width: 150px; display: inline-flex; gap: 6px; align-items: baseline; }
+.ej-dd .muted { font-size: 11px; }
+.ej-ev { font-size: 11.5px; padding: 2px 7px; border-radius: 6px; border: 1px solid var(--line); white-space: nowrap; }
+.ej-ev.eff { border-color: color-mix(in srgb, var(--up) 50%, transparent); color: var(--up); }
+.ej-ev.base { border-color: color-mix(in srgb, var(--b20) 55%, transparent); color: var(--b20); }
+.ej-ev.cut { border-color: color-mix(in srgb, var(--b5) 55%, transparent); color: var(--b5); }
+.ej-table td { vertical-align: top; white-space: normal; }
+.ej-rule { font-size: 11px; color: var(--muted); line-height: 1.35; }
+.ej-dates { font-size: 12px; margin-top: 3px; white-space: nowrap; }
+.ej-d.past { color: var(--muted); }
+.ej-d.today { color: var(--up); }
+.ej-est { font-size: 9px; color: var(--b5); margin-left: 1px; }
+.ej-row.soon td:first-child { box-shadow: inset 3px 0 0 var(--up); }
+.ej-row.dim td { opacity: .7; }
+.ej-extra td { font-size: 11px; padding-top: 0; border-bottom: 1px dashed var(--line); }
