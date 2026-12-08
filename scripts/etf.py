@@ -701,26 +701,10 @@ def backfill(data: Path, start: str, end: str, codes=None, log=print):
 def load_docs(data: Path, code: str) -> list[dict]:
     """
     讀取某檔 ETF 的所有紀錄（依日期排序）。
-    DATE_BY_ANN 的 ETF（00631L）：日曆日期 D = 公告日；基金概況／申購買回取「公告日 = D」那筆，
-    成分股／期貨部位取「交易日 = D」那筆（即公告日為下一交易日的紀錄）。
-    最新公告日的成分股要等下一筆紀錄才有，標記 hold_pending。
+    每筆紀錄照官網當天網頁顯示的內容原樣呈現：日曆日期 = 官網公告日（date），
+    基金概況、申購買回與成分股都取同一份公告，不再跨日拼接；trade_date 為該份公告的資料日。
     """
-    raw = [json.loads(p.read_text(encoding="utf-8")) for p in sorted((data / "etf" / code).glob("20*.json"))]
-    if code not in DATE_BY_ANN:
-        return raw
-    by_trade = {r.get("trade_date"): r for r in raw if r.get("trade_date")}
-    out = []
-    for r in raw:
-        d = copy.deepcopy(r)
-        h = by_trade.get(d["date"])
-        d["hold_date"] = d["date"]
-        if h:
-            d["stocks"], d["futures"], d["inkind"] = (copy.deepcopy(h[k]) for k in ("stocks", "futures", "inkind"))
-        else:
-            d["stocks"], d["futures"], d["inkind"] = [], [], []
-            d["hold_pending"] = True
-        out.append(d)
-    return out
+    return [json.loads(p.read_text(encoding="utf-8")) for p in sorted((data / "etf" / code).glob("20*.json"))]
 
 
 def write(data: Path, site: Path):
