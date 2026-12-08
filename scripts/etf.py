@@ -50,6 +50,20 @@ ETFS = {
     "00927": ("capital", "366"),
     "00940": ("yuanta", "00940"),
     "00991A": ("fuhhwa", "ETF23"),
+    # 2026-12 新增：規模 > 100 億的台股 ETF（排除債券 B、期貨 U 及指定代號）
+    "00850": ("yuanta", "00850"), "00990A": ("yuanta", "00990A"), "00632R": ("yuanta", "00632R"),
+    "0052": ("fubon", "0052"), "00692": ("fubon", "00692"), "00675L": ("fubon", "00675L"),
+    "00900": ("fubon", "00900"), "00892": ("fubon", "00892"), "00405A": ("fubon", "00405A"),
+    "00992A": ("capital", "500"), "00982A": ("capital", "399"), "00923": ("capital", "365"), "00415A": ("capital", "504"),
+    "00400A": ("cathay", "EA"), "00663L": ("cathay", "87"),
+    "00939": ("ezmoney", "46YTW"), "00988A": ("ezmoney", "61YTW"),
+    "00915": ("kgi", "J015"), "00407A": ("kgi", "J024"),
+    "00409A": ("fuhhwa", "ETF26"),
+    "00406A": ("ctbc", "E0038"), "00891": ("ctbc", "E0017"), "00934": ("ctbc", "E0024"),
+    "00896": ("ctbc", "E0019"), "00941": ("ctbc", "E0025"),
+    "00935": ("nomura", "00935"), "00985A": ("nomura", "00985A"), "00980A": ("nomura", "00980A"),
+    "00888": ("sinopac", "00888"),
+    "00947": ("taishin", "00947"),
 }
 # 以「公告日」作為日曆日期的 ETF：全部（日曆日期 D 顯示公告日 D 的基金概況、交易日 D 的成分股）
 DATE_BY_ANN = set(ETFS)
@@ -61,9 +75,22 @@ NAMES = {
     "009816": "凱基台灣TOP50", "00918": "大華優利高填息30", "00929": "復華台灣科技優息", "00881": "國泰台灣科技龍頭",
     "00403A": "主動統一升級50", "00685L": "群益臺灣加權正2", "00922": "國泰台灣領袖50", "00927": "群益半導體收益",
     "00991A": "主動復華未來50",
+    "00850": "元大臺灣ESG永續", "00990A": "主動元大AI新經濟", "00632R": "元大台灣50反1",
+    "0052": "富邦科技", "00692": "富邦公司治理", "00675L": "富邦臺灣加權正2", "00900": "富邦特選高股息30",
+    "00892": "富邦台灣半導體", "00405A": "主動富邦台灣龍耀",
+    "00992A": "主動群益科技創新", "00982A": "主動群益台灣強棒", "00923": "群益台ESG低碳50", "00415A": "主動群益核心50",
+    "00400A": "主動國泰動能高息", "00663L": "國泰臺灣加權正2",
+    "00939": "統一台灣高息動能", "00988A": "主動統一全球創新",
+    "00915": "凱基優選高股息30", "00407A": "主動凱基台灣",
+    "00409A": "主動復華全球50",
+    "00406A": "主動中信台灣收益", "00891": "中信關鍵半導體", "00934": "中信成長高股息", "00896": "中信綠能及電動車",
+    "00941": "中信上游半導體",
+    "00935": "野村臺灣新科技50", "00985A": "主動野村台灣50", "00980A": "主動野村臺灣優選",
+    "00888": "永豐台灣ESG", "00947": "台新臺灣IC設計",
 }
 ISSUER = {"yuanta": "元大", "cathay": "國泰", "capital": "群益", "fubon": "富邦", "ezmoney": "統一",
-          "kgi": "凱基", "uob": "大華銀", "fuhhwa": "復華"}
+          "kgi": "凱基", "uob": "大華銀", "fuhhwa": "復華", "ctbc": "中信", "nomura": "野村", "sinopac": "永豐",
+          "taishin": "台新"}
 ROOT = Path(__file__).resolve().parent
 # 回補歷史資料時設定：DAY = 要抓的持股資料日（交易日），ANN = 下一個交易日（申購買回清單公告日）
 DAY: str | None = None
@@ -555,8 +582,195 @@ def fetch_fuhhwa(code: str, fid: str) -> dict:
             "summary": s, "stocks": stocks, "futures": futures, "inkind": [], "pcf_items": items, "memo": []}
 
 
+# ---------------------------------------------------------------- 中信
+CTBC = "https://www.ctbcinvestments.com.tw/API/"
+CTBC_H = {**UA, "Origin": "https://www.ctbcinvestments.com", "Referer": "https://www.ctbcinvestments.com/"}
+_ctbc_tok: list[str] = []
+
+
+def _ctbc(ep: str, body: dict):
+    if not _ctbc_tok:
+        r = requests.post(CTBC + "home/AuthToken", params={"token": "www.ctbcinvestments.com"},
+                          json={"token": "www.ctbcinvestments.com"}, headers=CTBC_H, timeout=60)
+        r.raise_for_status()
+        _ctbc_tok.append(r.json()["Data"]["token"])
+    tok = _ctbc_tok[0]
+    r = requests.post(CTBC + ep, params={"token": tok}, json={"token": tok, **body}, headers=CTBC_H, timeout=60)
+    r.raise_for_status()
+    j = r.json()
+    if j.get("ResultCode") != 0:
+        raise RuntimeError(f"中信 {ep}: {j.get('ResultMsg')}")
+    return j.get("Data") or {}
+
+
+def fetch_ctbc(code: str, fid: str) -> dict:
+    start = dt.date.fromisoformat(ANN) if DAY else dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).date() + dt.timedelta(days=1)
+    D = {}
+    for back in range(1 if DAY else 8):   # 最新：由明天往回找最近一份公告
+        D = _ctbc("etf/Buyback", {"FID": fid, "StartDate": f"{start - dt.timedelta(days=back):%Y-%m-%d}"})
+        if D.get("Data"):
+            break
+    if not D.get("Data"):
+        raise RuntimeError(f"{code} 無申購買回清單")
+    b = D["Data"][0]
+    ann, date = iso(b.get("公告日")), iso(b.get("淨值日期"))
+    stocks, futures = [], []
+    for g in D.get("Detail") or []:
+        kind = str(g.get("Code") or "").upper()
+        for x in g.get("Data") or []:
+            if kind.startswith("STOCK"):
+                stocks.append({"c": str(x.get("code_")).strip(), "n": (x.get("name_") or "").strip(), "q": inum(x.get("qty_")),
+                               "w": num(x.get("weights_"))})
+            elif kind.startswith("FUT"):
+                futures.append({"c": str(x.get("code_")).strip(), "n": (x.get("name_") or "").strip(),
+                                "ym": re.sub(r"\D", "", str(x.get("ym_") or ""))[:6] or None, "q": inum(x.get("qty_")),
+                                "w": num(x.get("weights_"))})
+    diff = inum(b.get("與前日已發行單位差異數"))
+    s = {"totalav": num(b.get("基金淨資產價值")), "nav": num(b.get("每受益權單位淨資產價值")),
+         "osunit": inum(b.get("已發行受益權單位總數")), "issuesdiff": diff,
+         "baseunit": inum(b.get("每現金申購買回基數之受益權單位數")), "stkvalues": stocks_value(stocks)}
+    items = [["公告日期（適用申購日）", ann, "date"],
+             ["每現金申購／買回基數之受益權單位數", s["baseunit"], ""],
+             ["每現金申購／買回基數約當淨值", num(b.get("每現金申購買回基數約當淨值")), "NTD"],
+             ["預收申購總價金", num(b.get("預收申購總價金")), "NTD"],
+             ["每申購基數實際申購總金額", num(b.get("每申購基數實際購總金額")), "NTD"],
+             ["每現金申購基數總價金差異額", num(b.get("每現金申購基數總價金差異額")), "NTD"],
+             ["與前日已發行單位差異數", diff, "sgn"]]
+    return {"code": code, "date": date, "name": code, "updated": b.get("公告日"), "ann_date": ymd(ann), "summary": s,
+            "stocks": stocks, "futures": futures, "inkind": [], "pcf_items": items, "memo": []}
+
+
+# ---------------------------------------------------------------- 野村
+NOMURA = "https://www.nomurafunds.com.tw/API/ETFAPI/api/"
+NOMURA_H = {**UA, "Content-Type": "application/json", "Referer": "https://www.nomurafunds.com.tw/ETFWEB/"}
+
+
+def fetch_nomura(code: str, fid: str) -> dict:
+    if DAY:
+        day = ANN
+    else:
+        r = requests.post(NOMURA + "Fund/GetFundTradeInfoDate", json={"FundNo": fid, "Type": 1}, headers=NOMURA_H, timeout=60)
+        r.raise_for_status()
+        day = iso((r.json().get("Entries") or {}).get("LatestDate"))
+    r = requests.post(NOMURA + "Fund/GetFundTradeInfo", json={"FundNo": fid, "Date": day, "Type": 1}, headers=NOMURA_H, timeout=60)
+    r.raise_for_status()
+    j = r.json()
+    e = j.get("Entries") or {}
+    if j.get("StatusCode") != 0 or not e.get("CFundId"):
+        raise RuntimeError(f"{code} {day}: {j.get('Message')}")
+    ann, date = iso(e.get("CPcfdate")), iso(e.get("CNavDt"))
+    stocks = [{"c": str(x.get("CStockCode")).strip(), "n": (x.get("CStockName") or "").strip(), "q": inum(x.get("CQuantity")),
+               "w": num(x.get("CWeightsPct"))} for x in e.get("Stocks") or []]
+    futures = [{"c": str(x.get("CFuturesCode")).strip(), "n": (x.get("CFuturesName") or "").strip(),
+                "ym": re.sub(r"\D", "", str(x.get("CContractYm") or ""))[:6] or None, "q": inum(x.get("CQuantity")),
+                "w": num(x.get("CWeightsPct"))} for x in e.get("Futures") or []]
+    diff = inum(e.get("CAnceIssuesDiff"))
+    s = {"totalav": num(e.get("CAnceTotalAv")), "nav": num(e.get("CAnceNav")), "osunit": inum(e.get("CAnceTotalIssues")),
+         "issuesdiff": diff, "baseunit": inum(e.get("CAnceBaseValue")), "beneficiaries": inum(e.get("CBeneficiariesCount")),
+         "ben_month": (iso(e.get("CBeneficiariesCountDate")) or "").replace("-", "")[:6] or None,
+         "stkvalues": stocks_value(stocks)}
+    items = [["公告日期（適用申購日）", ann, "date"],
+             ["每現金申購／買回基數之受益權單位數", s["baseunit"], ""],
+             ["每現金申購／買回基數約當市值", num(e.get("CAnceEstcValue")), "NTD"],
+             ["預收申購總價金", num(e.get("CCtrlBasketValue")), "NTD"],
+             ["實際申購總價金", num(e.get("CCtrlBasketValueP")), "NTD"],
+             ["申購總價金差異額", num(e.get("CCtrlDiffBasketValue")), "NTD"],
+             ["與前日已發行單位差異數", diff, "sgn"]]
+    return {"code": code, "date": date, "name": code, "updated": ann, "ann_date": ymd(ann), "summary": s,
+            "stocks": stocks, "futures": futures, "inkind": [], "pcf_items": items, "memo": []}
+
+
+# ---------------------------------------------------------------- 永豐
+def fetch_sinopac(code: str, fid: str) -> dict:
+    data = {"fundId": fid, "op": ""}
+    if DAY:
+        data["hDate"] = ANN
+    r = requests.post("https://sitc.sinopac.com/SinopacEtfs/Etfs/Pcf", data=data, timeout=60,
+                      headers={**UA, "Referer": "https://sitc.sinopac.com/SinopacEtfs/Etfs/Pcf"})
+    r.raise_for_status()
+    t = re.sub(r"\s*\|\s*", "|", _table_text(r.text).replace("NT$", "").replace("\xa0", " "))
+    m = re.search(r"證劵代碼：" + re.escape(code) + r"）\s*(\d{4}/\d{1,2}/\d{1,2})", t)
+    if not m:
+        raise RuntimeError(f"{code} 找不到申購買回清單")
+    ann = iso(m.group(1))
+    t = t[m.start():]
+    nd = re.search(r"(\d{4}/\d{1,2}/\d{1,2})\s*基金淨資產價值", t)
+    date = iso(nd.group(1)) if nd else prev_trading_day(ann)
+    f = lambda label: _after(t, label)  # noqa: E731
+    stocks, futures = [], []
+    seg = t.split("|股票|", 1)
+    if len(seg) == 2:
+        body = re.split(r"\|(?:期貨|現金|相關警語|基金資產)\|", seg[1], 1)[0]
+        for m2 in re.finditer(r"\|?([0-9]{4,6}[A-Z]?)\|([^|]+)\|([\d,]+)\|(-?[\d.]+)(?=\|)", body):
+            stocks.append({"c": m2.group(1), "n": m2.group(2).strip(), "q": inum(m2.group(3)), "w": num(m2.group(4))})
+    fseg = t.split("|期貨|", 1)
+    if len(fseg) == 2:
+        for m2 in re.finditer(r"\|([A-Z0-9]{2,8})\|([^|]+)\|(\d{4})/?(\d{2})\|(-?[\d,]+)\|(-?[\d.]+)", fseg[1][:3000]):
+            futures.append({"c": m2.group(1), "n": m2.group(2).strip(), "ym": m2.group(3) + m2.group(4),
+                            "q": inum(m2.group(5)), "w": num(m2.group(6))})
+    diff = inum(f("與前日已發行單位差異數"))
+    s = {"totalav": num(f("基金淨資產價值(元)")), "nav": num(f("每受益權單位淨資產價值(元)")),
+         "osunit": inum(f("已發行受益權單位總數")), "issuesdiff": diff, "baseunit": inum(f("每申購/買回基數之受益權單位數")),
+         "stkvalues": stocks_value(stocks)}
+    items = [["公告日期（適用申購日）", ann, "date"],
+             ["每現金申購／買回基數之受益權單位數", s["baseunit"], ""],
+             ["預收申購總價金", num(f("每申購基數之預收申購總價金(元)")), "NTD"],
+             ["每基數約當市值", num(f("每申購/買回基數約當市值(元)")), "NTD"],
+             ["每基數實際申購總價金", num(f("每基數實際申購總價金(元)")), "NTD"],
+             ["每基數申購總價金差異額", num(f("每基數申購總價金差異額(元)")), "NTD"],
+             ["與前日已發行單位差異數", diff, "sgn"]]
+    return {"code": code, "date": date, "name": code, "updated": ann, "ann_date": ymd(ann), "summary": s,
+            "stocks": stocks, "futures": futures, "inkind": [], "pcf_items": items, "memo": []}
+
+
+# ---------------------------------------------------------------- 台新
+def fetch_taishin(code: str, fid: str) -> dict:
+    params = {"FundType": "ALL"}
+    if DAY:
+        params["DataDate"] = ANN.replace("-", "/")
+    r = requests.get(f"https://www.tsit.com.tw/ETF/Home/Pcf/{fid}", params=params, timeout=60, headers=UA)
+    r.raise_for_status()
+    pm = re.search(r'id="PUB_DATE"[^>]*value="([^"]*)"', r.text) or re.search(r'value="([^"]*)"[^>]*id="PUB_DATE"', r.text)
+    ann = iso(pm.group(1)) if pm else None
+    t = re.sub(r"\s*\|\s*", "|", _table_text(r.text)).replace("TWD ", "")
+    idx = [t.find(k) for k in ("基金淨資產價值", "已發行受益權單位", "|股票|代號|", "|期貨代號|") if t.find(k) >= 0]
+    i = min(idx) if idx else -1
+    if i < 0 or not ann:
+        raise RuntimeError(f"{code} 找不到申購買回清單")
+    t = t[i:]
+    f = lambda label: _after(t, label, r"(\(?-?[\d,]+(?:\.\d+)?\)?)")  # noqa: E731
+    neg = lambda v: None if v is None else (-num(v.strip("()")) if str(v).startswith("(") else num(v))  # noqa: E731
+    dm = re.search(r"(\d{4}/\d{1,2}/\d{1,2})每基數實際申購總價金", t)
+    date = iso(dm.group(1)) if dm else prev_trading_day(ann)
+    stocks, futures = [], []
+    seg = t.split("|股票|代號|名稱|股數|持股權重|", 1)
+    if len(seg) == 2:
+        for m in re.finditer(r"([0-9A-Z]{4,6})\s*TT\|([^|]+)\|([\d,]+)\|([\d.]+)%", seg[1].split("|股票合計|", 1)[0]):
+            stocks.append({"c": m.group(1), "n": m.group(2).strip(), "q": inum(m.group(3)), "w": num(m.group(4))})
+    fseg = t.split("|期貨代號|期貨名稱|契約年月|口數|持股權重|", 1)
+    if len(fseg) == 2:
+        for m in re.finditer(r"([A-Z0-9]+)\|([^|]+)\|(\d{6})\|(\(?-?[\d,]+\)?)\|(-?[\d.]+)%", fseg[1].split("|期貨合計|", 1)[0]):
+            futures.append({"c": m.group(1), "n": m.group(2).strip(), "ym": m.group(3), "q": int(neg(m.group(4))),
+                            "w": num(m.group(5))})
+    diff = neg(f("與前日已發行單位差異數"))
+    diff = None if diff is None else int(diff)
+    s = {"totalav": neg(f("基金淨資產價值(元)")), "nav": neg(f("每受益權單位淨資產價值(元)")),
+         "osunit": inum(f("已發行受益權單位總數")), "issuesdiff": diff, "baseunit": inum(f("每現金申購單位之受益權單位數")),
+         "stkvalues": stocks_value(stocks)}
+    items = [["公告日期（適用申購日）", ann, "date"],
+             ["每現金申購／買回基數之受益權單位數", s["baseunit"], ""],
+             ["每申購基數之預收申購總價金", neg(f("每申購基數之預收申購總價金(元)")), "NTD"],
+             ["每現金申購單位約當市值", neg(f("每現金申購單位約當市值(元)")), "NTD"],
+             ["每基數實際申購總價金", neg(f("每基數實際申購總價金(元)")), "NTD"],
+             ["每基數申購總價金差額", neg(f("每基數申購總價金差額(元)")), "NTD"],
+             ["與前日已發行單位差異數", diff, "sgn"]]
+    return {"code": code, "date": date, "name": code, "updated": ann, "ann_date": ymd(ann), "summary": s,
+            "stocks": stocks, "futures": futures, "inkind": [], "pcf_items": items, "memo": []}
+
+
 FETCH = {"yuanta": fetch_yuanta, "capital": fetch_capital, "fubon": fetch_fubon, "ezmoney": fetch_ezmoney,
-         "cathay": fetch_cathay, "kgi": fetch_kgi, "uob": fetch_uob, "fuhhwa": fetch_fuhhwa}
+         "cathay": fetch_cathay, "kgi": fetch_kgi, "uob": fetch_uob, "fuhhwa": fetch_fuhhwa,
+         "ctbc": fetch_ctbc, "nomura": fetch_nomura, "sinopac": fetch_sinopac, "taishin": fetch_taishin}
 
 
 def fetch(code: str) -> dict:
