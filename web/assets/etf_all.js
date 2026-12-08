@@ -50,6 +50,25 @@
     return before > 0 ? r[3] / before * 100 : (r[3] > 0 ? Infinity : null);
   }
 
+  // 展開明細：依今日增減把 ETF 分成增持／減持／未變動／未計增減
+  function detail(r) {
+    const by = r[5] || [];
+    const grp = (title, cls, list, showDq) => list.length ? `
+      <div class="ea-grp ${cls}"><div class="ea-gh">${title}<span>${list.length} 檔</span></div>
+      <table class="ea-sub">${list.map((b) => `<tr>
+        <td><b>${b[0]}</b> <span class="muted">${esc(names[b[0]] || '')}</span>${b[2] != null && b[2] > 0 && b[1] === b[2] ? ' <em class="ea-tag">新進</em>' : ''}${b[1] === 0 ? ' <em class="ea-tag out">出清</em>' : ''}</td>
+        <td class="r mono">持有 ${lots(b[1])} 張</td>
+        <td class="r mono ea-dq">${showDq ? sgn(b[2]) + ' 張' : ''}</td></tr>`).join('')}</table></div>` : '';
+    const inc = by.filter((b) => b[2] != null && b[2] > 0).sort((a, b) => b[2] - a[2]);
+    const dec = by.filter((b) => b[2] != null && b[2] < 0).sort((a, b) => a[2] - b[2]);
+    const flat = by.filter((b) => b[2] === 0).sort((a, b) => b[1] - a[1]);
+    const na = by.filter((b) => b[2] == null).sort((a, b) => b[1] - a[1]);
+    const head = `<div class="ea-sum">今日 <b class="up">${inc.length} 檔增持</b>（${sgn(inc.reduce((a, b) => a + b[2], 0))} 張）
+      · <b class="down">${dec.length} 檔減持</b>（${sgn(dec.reduce((a, b) => a + b[2], 0))} 張）· ${flat.length} 檔未變動${na.length ? ` · ${na.length} 檔未計增減` : ''}</div>`;
+    return head + `<div class="ea-grps">` + grp('增持', 'inc', inc, true) + grp('減持', 'dec', dec, true)
+      + grp('未變動', 'flat', flat, false) + grp('未計增減（今日資料未更新）', 'na', na, false) + `</div>`;
+  }
+
   function render() {
     if (!doc) return;
     const q = $('ea-q').value.trim().toLowerCase();
@@ -70,9 +89,7 @@
     $('ea-body').innerHTML = rows.length ? rows.map(({ r, i }, k) => {
       const p = pct(r);
       const ptxt = p == null ? '—' : p === Infinity ? '新增' : `<span class="${p > 0 ? 'up' : p < 0 ? 'down' : 'muted'}">${p > 0 ? '+' : ''}${fmt(p, 2)}%</span>`;
-      const det = open.has(r[0]) ? `<tr class="ea-det"><td colspan="8"><table class="ea-sub">${r[5].map((b) => `<tr>
-          <td><b>${b[0]}</b> <span class="muted">${esc(names[b[0]] || '')}</span></td>
-          <td class="r mono">${lots(b[1])} 張</td><td class="r mono">${sgn(b[2])}</td></tr>`).join('')}</table></td></tr>` : '';
+      const det = open.has(r[0]) ? `<tr class="ea-det"><td colspan="8">${detail(r)}</td></tr>` : '';
       return `<tr class="ea-row${open.has(r[0]) ? ' open' : ''}" data-c="${r[0]}">
         <td class="muted">${k + 1}</td><td class="mono hide-sm">${r[0]}</td><td><b>${esc(r[1])}</b><em class="sm-code">${r[0]}</em></td>
         <td class="r mono hide-sm">${r[4]}</td><td class="r mono b">${r[6] == null ? '—' : fmt(r[6], 2) + '%'}</td><td class="r mono">${lots(r[2])}</td><td class="r mono b">${sgn(r[3])}</td>
