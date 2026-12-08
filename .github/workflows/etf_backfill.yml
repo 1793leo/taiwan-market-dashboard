@@ -17,7 +17,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: market-update
+  group: etf-backfill-${{ github.event.inputs.codes }}
   cancel-in-progress: false
 
 jobs:
