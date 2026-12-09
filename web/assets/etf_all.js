@@ -61,12 +61,10 @@
         <td class="r mono ea-dq">${showDq ? sgn(b[2]) + ' 張' : ''}</td></tr>`).join('')}</table></div>` : '';
     const inc = by.filter((b) => b[2] != null && b[2] > 0).sort((a, b) => b[2] - a[2]);
     const dec = by.filter((b) => b[2] != null && b[2] < 0).sort((a, b) => a[2] - b[2]);
-    const flat = by.filter((b) => b[2] === 0).sort((a, b) => b[1] - a[1]);
-    const na = by.filter((b) => b[2] == null).sort((a, b) => b[1] - a[1]);
     const head = `<div class="ea-sum">今日 <b class="up">${inc.length} 檔增持</b>（${sgn(inc.reduce((a, b) => a + b[2], 0))} 張）
-      · <b class="down">${dec.length} 檔減持</b>（${sgn(dec.reduce((a, b) => a + b[2], 0))} 張）· ${flat.length} 檔未變動${na.length ? ` · ${na.length} 檔未計增減` : ''}</div>`;
+      · <b class="down">${dec.length} 檔減持</b>（${sgn(dec.reduce((a, b) => a + b[2], 0))} 張）</div>`;
     return head + `<div class="ea-grps">` + grp('增持', 'inc', inc, true) + grp('減持', 'dec', dec, true)
-      + grp('未變動', 'flat', flat, false) + grp('未計增減（今日資料未更新）', 'na', na, false) + `</div>`;
+      + (inc.length || dec.length ? '' : '<p class="muted">今日沒有 ETF 增持或減持</p>') + `</div>`;
   }
 
   function render() {
