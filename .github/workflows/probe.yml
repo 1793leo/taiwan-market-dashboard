@@ -1,0 +1,15 @@
+name: probe
+on:
+  push:
+    branches: [probe]
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q requests && python3 c.py
+      - run: |
+          cd out && git init -q && git checkout -q -b mdata2 && git add . && git -c user.name=bot -c user.email=b@b commit -qm data
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" mdata2
