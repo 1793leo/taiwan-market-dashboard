@@ -7,6 +7,9 @@
 
   let LIST = [{ code: '0050', name: '' }];
   try { LIST = await (await fetch('data/etf/list.json', { cache: 'no-cache' })).json(); } catch (e) { /* 沿用預設 */ }
+  // 依代號數字由小到大排序（0050 → 0052 → … → 00400A → … → 009816），數字相同再比字母
+  const num = (c) => parseInt(String(c).replace(/\D/g, ''), 10) || 0;
+  LIST.sort((a, b) => num(a.code) - num(b.code) || a.code.localeCompare(b.code));
   const sel = $('etf-sel');
   sel.innerHTML = LIST.map((x) => `<option value="${x.code}">${x.code} ${x.name || ''}</option>`).join('');
   const CODES = LIST.map((x) => x.code);
