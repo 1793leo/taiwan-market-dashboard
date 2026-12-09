@@ -1,0 +1,15 @@
+name: probe
+on:
+  push:
+    branches: [probe-b]
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q requests
+      - run: cd disc && python3 p10.py
+      - run: |
+          git checkout -q --orphan pros888 && git rm -rq --cached . && git add -f disc/out && git -c user.name=bot -c user.email=bot@x commit -q -m p && git push -f origin pros888
