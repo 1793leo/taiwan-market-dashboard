@@ -117,7 +117,7 @@
     const s = b.dataset.s, solo = s === 'all' || s === 'adj';
     $('etf-all').hidden = s !== 'all';
     $('etf-adj').hidden = s !== 'adj';
-    document.querySelector('#tab-etf > .etf-cards').hidden = s !== 'pcf';
+    document.querySelector('#tab-etf > .etf-cards').hidden = s !== 'hold';
     document.querySelector('#tab-etf > .bk-layout').hidden = solo;
     ['etf-sel', 'etf-date', 'etf-upd'].forEach((id) => { $(id).hidden = solo; });
     if (s === 'all') init();
