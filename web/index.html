@@ -21,6 +21,7 @@
     <button class="tab active" data-tab="ma-trend" role="tab">市場均線風向</button>
     <button class="tab" data-tab="intra" role="tab">盤中均線</button>
     <button class="tab" data-tab="e50" role="tab">0050強度</button>
+    <button class="tab" data-tab="vwap" role="tab">均價之上</button>
     <button class="tab" data-tab="contrib" role="tab">貢獻點數</button>
     <button class="tab" data-tab="hot" role="tab">成交重心股</button>
     <button class="tab" data-tab="block" role="tab">鉅額交易</button>
@@ -114,6 +115,10 @@
       <div id="chart-e5d" class="chart tall"></div>
     </div>
     <p class="note">每個交易日 09:30 起每 1 分鐘更新一次（網頁開著時自動刷新）。強度＝0050 漲跌幅 − 加權指數漲跌幅（百分點，兩者皆相對昨收）；大於 0（紅）代表 0050 強於大盤，小於 0（綠）代表弱於大盤。0050 價格取自證交所 MIS 盤中成交價（該分鐘無成交時用買賣中價），缺漏的分鐘以 Yahoo 1 分鐘 K 線補上。2026-12-14 起才有盤中 0050 資料。下方日級別圖為每日收盤的 0050 漲跌幅 − 加權指數漲跌幅（過去一年），0050 漲跌幅以證交所漲跌價差 ÷ 參考價計算，已排除除息與分割影響；紅線在零軸之上代表當天 0050 強於大盤，綠線在零軸之下代表弱於大盤。</p>
+  </section>
+
+  <section id="tab-vwap" class="panel">
+    <p class="note">此頁籤建置中。</p>
   </section>
 
   <section id="tab-contrib" class="panel">
