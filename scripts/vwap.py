@@ -99,7 +99,7 @@ def write(data: Path, site: Path):
     for p in sorted((data / "revenue").glob("20*.csv"), reverse=True):
         df = pd.read_csv(p, dtype={"code": str})
         if len(df) >= 500:
-            revs.append((p.stem, dict(zip(df["code"], df["yoy"]))))
+            revs.append((p.stem, {c: (None if pd.isna(v) else float(v)) for c, v in zip(df["code"], df["yoy"])}))
         if len(revs) == 3:
             break
     revs.reverse()      # 由遠到近
@@ -129,5 +129,5 @@ def write(data: Path, site: Path):
     out = {"date": day, "months": [m for m, _ in revs], "min_lots": MIN_LOTS,
            "rows": sorted(out_rows, key=lambda r: -r["amt"])}
     (site / "data").mkdir(parents=True, exist_ok=True)
-    (site / "data" / "vwap.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":"), default=lambda o: None), encoding="utf-8")
+    (site / "data" / "vwap.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":"), allow_nan=False), encoding="utf-8")
     print(f"vwap: {day} {len(out_rows)} 檔，營收月份 {out['months']}")
