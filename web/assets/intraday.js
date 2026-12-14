@@ -27,6 +27,14 @@
     };
     const c1 = LightweightCharts.createChart($('chart-in1'), base);
     const c2 = LightweightCharts.createChart($('chart-in2'), base);
+    const c3 = LightweightCharts.createChart($('chart-in3'), base);
+    const sp = c3.addBaselineSeries({
+      baseValue: { type: 'price', price: 0 }, lineWidth: 2, priceLineVisible: false,
+      topLineColor: C.up, topFillColor1: C.up + '55', topFillColor2: C.up + '08',
+      bottomLineColor: C.down, bottomFillColor1: C.down + '08', bottomFillColor2: C.down + '55',
+      priceFormat: { type: 'custom', formatter: (v) => (v > 0 ? '+' : '') + v.toFixed(2) + '%', minMove: 0.01 },
+    });
+    sp.createPriceLine({ price: 0, color: C.muted, lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
     const idx = c1.addLineSeries({ color: '#f5c518', lineWidth: 2, priceLineVisible: false });
     idx.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: 0.3 } });
     const vol = c1.addHistogramSeries({ color: '#c026d3', priceScaleId: 'vol', priceFormat: { type: 'volume' }, lastValueVisible: false, priceLineVisible: false });
@@ -35,21 +43,24 @@
     const dn = c2.addLineSeries({ color: C.down, lineWidth: 2, priceLineVisible: false, priceFormat: { type: 'price', precision: 0, minMove: 1 } });
     // 兩張圖時間軸同步
     const sync = (a, b) => a.timeScale().subscribeVisibleLogicalRangeChange((r) => r && b.timeScale().setVisibleLogicalRange(r));
-    sync(c1, c2); sync(c2, c1);
-    const out = { c1, c2, idx, vol, up, dn, prevLine: null };
+    sync(c1, c2); sync(c2, c1); sync(c2, c3); sync(c3, c2);
+    const out = { c1, c2, c3, idx, vol, up, dn, sp, prevLine: null };
     // 查價線（十字線）同步：在任一張圖移動時，另一張圖同一時間也顯示查價線
     let syncing = false;
-    const follow = (src, dst, dstSeries, key) => src.subscribeCrosshairMove((p) => {
+    const follow = (src, dst) => src.subscribeCrosshairMove((p) => {
       legend(p && p.time ? p.time : null);
       if (syncing) return;
       syncing = true;
       const r = p && p.time ? rows.find((x) => x.time === p.time) : null;
-      if (r && r[key] != null) dst.setCrosshairPosition(r[key], p.time, dstSeries);
-      else dst.clearCrosshairPosition();
+      for (const [d, s, k] of dst) {
+        if (r && r[k] != null) d.setCrosshairPosition(r[k], p.time, s);
+        else d.clearCrosshairPosition();
+      }
       syncing = false;
     });
-    follow(c1, c2, up, 'up');
-    follow(c2, c1, idx, 'idx');
+    follow(c1, [[c2, up, 'up'], [c3, sp, 'sp']]);
+    follow(c2, [[c1, idx, 'idx'], [c3, sp, 'sp']]);
+    follow(c3, [[c1, idx, 'idx'], [c2, up, 'up']]);
     return out;
   }
 
@@ -59,10 +70,14 @@
     if (!charts) charts = makeCharts();
     const d = doc.date;
     const pts = doc.points.filter((p) => p[mk]);
+    const pv0 = doc.prev || {};
     rows = pts.map((p, i) => {
       const v = p[mk], pv = i ? pts[i - 1][mk] : null;
+      const tw = p.tw && p.tw[5], r50 = p.e50 && pv0.e50 ? (p.e50 / pv0.e50 - 1) * 100 : null;
+      const rtw = tw && pv0.tw ? (tw / pv0.tw - 1) * 100 : null;
       return { time: ts(d, p.t), t: p.t, est: !!p.e, up: v[0], dn: v[1], eq: v[2], n: v[3], turn: v[4], idx: v[5],
-        bar: pv ? Math.max(0, (v[4] - pv[4]) / 100) : null };
+        bar: pv ? Math.max(0, (v[4] - pv[4]) / 100) : null,
+        e50: p.e50, r50, rtw, sp: r50 != null && rtw != null ? +(r50 - rtw).toFixed(3) : null };
     });
     // 09:30–13:30 整段時間軸（空白部分預留）
     const blank = [];
@@ -78,10 +93,11 @@
     const fade = (c) => c + '66';
     charts.up.setData(withBlank(rows.map((r) => ({ time: r.time, value: r.up, ...(r.est ? { color: fade(C.up) } : {}) }))));
     charts.dn.setData(rows.map((r) => ({ time: r.time, value: r.dn, ...(r.est ? { color: fade(C.down) } : {}) })));
+    charts.sp.setData(withBlank(rows.filter((r) => r.sp != null).map((r) => ({ time: r.time, value: r.sp }))));
     const prev = (doc.prev || {})[mk];
     if (charts.prevLine) charts.idx.removePriceLine(charts.prevLine);
     charts.prevLine = prev ? charts.idx.createPriceLine({ price: prev, color: C.muted, lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '昨收' }) : null;
-    charts.c1.timeScale().fitContent(); charts.c2.timeScale().fitContent();
+    charts.c1.timeScale().fitContent(); charts.c2.timeScale().fitContent(); charts.c3.timeScale().fitContent();
 
     const last = rows[rows.length - 1];
     $('in-idxname').textContent = NAME[mk];
@@ -104,6 +120,11 @@
 
   function legend(time) {
     const r = time == null ? rows[rows.length - 1] : rows.find((x) => x.time === time);
+    const sgn = (v) => v == null ? '—' : `<span class="${v > 0 ? 'up' : v < 0 ? 'down' : ''}">${v > 0 ? '+' : ''}${fmt(v, 2)}%</span>`;
+    $('lg-in3').innerHTML = !r ? '<b>0050 漲跌幅 − 加權指數漲跌幅</b>' : (r.sp == null
+      ? `<b>0050 漲跌幅 − 加權指數漲跌幅</b> <span class="muted">${r.t} 尚無 0050 資料</span>`
+      : `<b>0050 漲跌幅 − 加權指數漲跌幅</b> <span class="muted">${r.t}</span> <b>${sgn(r.sp)}</b>
+        <span class="muted">0050 ${fmt(r.e50, 2)}</span> ${sgn(r.r50)} <span class="muted">加權</span> ${sgn(r.rtw)}`);
     if (!r) { $('lg-in1').innerHTML = `<b>${NAME[mk]}</b>`; $('lg-in2').innerHTML = '<b>股價在盤中均價上／下家數</b>'; return; }
     $('lg-in1').innerHTML = `<b>${NAME[mk]}</b> <span class="muted">${r.t}</span> <b style="color:#f5c518">${fmt(r.idx, 2)}</b>
       <span class="muted">每分鐘成交值</span> <b style="color:#c026d3">${r.bar == null ? '—' : fmt(r.bar, 1) + ' 億'}</b>`;
