@@ -1,4 +1,4 @@
-// 0050強度：每分鐘「0050 漲跌幅 − 加權指數漲跌幅」（資料與盤中均線共用：live 分支 m/HHMM.json、data/intraday/）
+// 0050強度：每分鐘「0050 漲跌幅 − 0056 漲跌幅」（資料與盤中均線共用：live 分支 m/HHMM.json、data/intraday/）
 (function () {
   const $ = (id) => document.getElementById(id);
   const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -38,9 +38,9 @@
     if (!chart) make();
     const d = doc.date, pv = doc.prev || {};
     rows = (doc.points || []).map((p) => {
-      const tw = p.tw && p.tw[5];
+      const tw = p.e56;
       const r50 = p.e50 && pv.e50 ? (p.e50 / pv.e50 - 1) * 100 : null;
-      const rtw = tw && pv.tw ? (tw / pv.tw - 1) * 100 : null;
+      const rtw = tw && pv.e56 ? (tw / pv.e56 - 1) * 100 : null;
       return { time: ts(d, p.t), t: p.t, e50: p.e50, tw, r50, rtw, sp: r50 != null && rtw != null ? +(r50 - rtw).toFixed(3) : null };
     }).filter((r) => r.sp != null);
     const blank = [];
@@ -52,31 +52,31 @@
     if (last) {
       const hi = rows.reduce((a, r) => (r.sp > a.sp ? r : a)), lo = rows.reduce((a, r) => (r.sp < a.sp ? r : a));
       $('e5-sp').innerHTML = sgn(last.sp);
-      $('e5-spd').textContent = `${last.sp > 0 ? '0050 強於大盤' : last.sp < 0 ? '0050 弱於大盤' : '與大盤同步'} · ${last.t}`;
+      $('e5-spd').textContent = `${last.sp > 0 ? '0050 強於 0056' : last.sp < 0 ? '0050 弱於 0056' : '兩者同步'} · ${last.t}`;
       $('e5-px').textContent = fmt(last.e50);
       $('e5-pxd').innerHTML = `${sgn(last.e50 - pv.e50, '')}（${sgn(last.r50)}）`;
       $('e5-ix').textContent = fmt(last.tw);
-      $('e5-ixd').innerHTML = `${sgn(last.tw - pv.tw, '')}（${sgn(last.rtw)}）`;
+      $('e5-ixd').innerHTML = `${sgn(last.tw - pv.e56, '')}（${sgn(last.rtw)}）`;
       $('e5-hl').innerHTML = `${sgn(hi.sp)} / ${sgn(lo.sp)}`;
       $('e5-hld').textContent = `高 ${hi.t} · 低 ${lo.t}`;
     } else {
       ['e5-sp', 'e5-px', 'e5-ix', 'e5-hl'].forEach((id) => { $(id).textContent = '—'; });
-      ['e5-spd', 'e5-pxd', 'e5-ixd', 'e5-hld'].forEach((id) => { $(id).textContent = (doc.points || []).length ? '這天沒有 0050 資料' : '09:30 開始統計'; });
+      ['e5-spd', 'e5-pxd', 'e5-ixd', 'e5-hld'].forEach((id) => { $(id).textContent = (doc.points || []).length ? '這天沒有 0050／0056 資料' : '09:30 開始統計'; });
     }
     legend(null);
   }
 
   function legend(time) {
     const r = time == null ? rows[rows.length - 1] : rows.find((x) => x.time === time);
-    $('lg-e5').innerHTML = !r ? '<b>0050 漲跌幅 − 加權指數漲跌幅</b>'
-      : `<b>0050 漲跌幅 − 加權指數漲跌幅</b> <span class="muted">${r.t}</span> <b>${sgn(r.sp)}</b>
-         <span class="muted">0050 ${fmt(r.e50)}</span> ${sgn(r.r50)} <span class="muted">加權 ${fmt(r.tw)}</span> ${sgn(r.rtw)}`;
+    $('lg-e5').innerHTML = !r ? '<b>0050 漲跌幅 − 0056 漲跌幅</b>'
+      : `<b>0050 漲跌幅 − 0056 漲跌幅</b> <span class="muted">${r.t}</span> <b>${sgn(r.sp)}</b>
+         <span class="muted">0050 ${fmt(r.e50)}</span> ${sgn(r.r50)} <span class="muted">0056 ${fmt(r.tw)}</span> ${sgn(r.rtw)}`;
   }
 
   const isLiveWindow = () => { const w = tpeNow().getUTCDay(), hm = hmNow(); return w >= 1 && w <= 5 && hm >= '09:25' && hm <= '13:45'; };
 
   // 主程式盤中若尚未記錄 0050（e50），改讀備援的 live50 分支
-  const hasE50 = (j) => j && (j.points || []).some((p) => p.e50 != null);
+  const hasE50 = (j) => j && (j.points || []).some((p) => p.e50 != null && p.e56 != null);
   async function loadLive() {
     const j = await loadFrom(LIVE);
     if (hasE50(j)) return j;
@@ -106,6 +106,9 @@
     clearInterval(timer);
     if (date === todayStr()) {
       doc = await loadLive();
+      if (!hasE50(doc)) {
+        try { const a = await (await fetch(`data/intraday/${date}.json`, { cache: 'no-cache' })).json(); if (hasE50(a)) doc = a; } catch (e) { /* 沿用 live */ }
+      }
       if (!doc) { try { doc = await (await fetch(`data/intraday/${date}.json`, { cache: 'no-cache' })).json(); } catch (e) { doc = { date, points: [] }; } }
       const live = isLiveWindow() && hmNow() < '13:35';
       $('e5-status').textContent = live ? '盤中即時 · 每分鐘更新' : (doc.points.length ? '今日收盤' : '今日尚無資料');
@@ -126,12 +129,12 @@
     render();
   }
 
-  // 日級別：每日收盤 0050 漲跌幅 − 加權指數漲跌幅
+  // 日級別：每日收盤 0050 漲跌幅 − 0056 漲跌幅
   let drows = [];
   async function daily() {
     let j;
     try { j = await (await fetch('data/e50_daily.json', { cache: 'no-cache' })).json(); } catch (e) { return; }
-    drows = j.rows.map((r) => ({ date: r[0], e50: r[1], r50: r[2], tw: r[3], rtw: r[4], sp: r[5] }));
+    drows = j.rows.map((r) => ({ date: r[0], e50: r[1], r50: r[2], tw: r[3], rtw: r[4], sp: r[5] }));  // tw/rtw = 0056
     const c = LightweightCharts.createChart($('chart-e5d'), {
       layout: { background: { type: 'solid', color: 'transparent' }, textColor: C.muted, fontFamily: 'JetBrains Mono, monospace' },
       grid: { vertLines: { color: C.grid }, horzLines: { color: C.grid } },
@@ -151,10 +154,10 @@
     c.timeScale().fitContent();
     const lg = (r) => {
       const n = drows.length, pos = drows.filter((x) => x.sp > 0).length;
-      $('lg-e5d').innerHTML = !r ? '<b>日級別：0050 漲跌幅 − 加權指數漲跌幅</b>'
-        : `<b>日級別：0050 漲跌幅 − 加權指數漲跌幅</b> <span class="muted">${r.date}</span> <b>${sgn(r.sp)}</b>
-           <span class="muted">0050 ${fmt(r.e50)}</span> ${sgn(r.r50)} <span class="muted">加權 ${fmt(r.tw)}</span> ${sgn(r.rtw)}
-           <span class="muted">· 近一年 ${n} 天中 ${pos} 天強於大盤</span>`;
+      $('lg-e5d').innerHTML = !r ? '<b>日級別：0050 漲跌幅 − 0056 漲跌幅</b>'
+        : `<b>日級別：0050 漲跌幅 − 0056 漲跌幅</b> <span class="muted">${r.date}</span> <b>${sgn(r.sp)}</b>
+           <span class="muted">0050 ${fmt(r.e50)}</span> ${sgn(r.r50)} <span class="muted">0056 ${fmt(r.tw)}</span> ${sgn(r.rtw)}
+           <span class="muted">· 近一年 ${n} 天中 ${pos} 天強於 0056</span>`;
     };
     c.subscribeCrosshairMove((p) => lg(p && p.time ? drows.find((x) => x.date === p.time) : drows[drows.length - 1]));
     lg(drows[drows.length - 1]);

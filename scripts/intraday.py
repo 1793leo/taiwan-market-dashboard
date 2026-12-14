@@ -4,7 +4,7 @@
   個股盤中均價：Yahoo 股市 StockServices.stockList 直接提供的 avgPrice（不自行計算）
   個股現價：同一支 API 的 price
   大盤：證交所 MIS 加權指數 t00、櫃買指數 o00
-  0050：證交所 MIS 成交價（每點存 e50，用來畫「0050 漲跌幅 − 加權指數漲跌幅」）
+  0050／0056：證交所 MIS 成交價（每點存 e50、e56，用來畫「0050 漲跌幅 − 0056 漲跌幅」）
   成交值：該市場普通股 turnoverM（百萬元）加總，用來畫每分鐘成交值柱狀圖
 
 執行期間每分鐘把當日資料推到 live 分支（intraday.json，網頁盤中直接讀取）；
@@ -98,13 +98,13 @@ def sweep(universe: dict[str, list[str]]) -> dict:
 
 def index_quotes() -> dict:
     r = requests.get("https://mis.twse.com.tw/stock/api/getStockInfo.jsp",
-                     params={"ex_ch": "tse_t00.tw|otc_o00.tw|tse_0050.tw", "json": "1", "delay": "0"}, headers=UA, timeout=15)
+                     params={"ex_ch": "tse_t00.tw|otc_o00.tw|tse_0050.tw|tse_0056.tw", "json": "1", "delay": "0"}, headers=UA, timeout=15)
     out = {}
     for x in r.json().get("msgArray", []):
-        mk = {"t00": "tw", "o00": "ot", "0050": "e50"}.get(x.get("c"))
+        mk = {"t00": "tw", "o00": "ot", "0050": "e50", "0056": "e56"}.get(x.get("c"))
         if not mk:
             continue
-        if mk == "e50" and num(x.get("z")) is None:
+        if mk in ("e50", "e56") and num(x.get("z")) is None:
             # 該瞬間沒有成交時 z 為 "-"：改用最佳買賣價中間值
             b = num((x.get("b") or "").split("_")[0]); s_ = num((x.get("a") or "").split("_")[0])
             x = dict(x, z=(b + s_) / 2 if b and s_ else None)
@@ -149,7 +149,7 @@ def backfill(doc: dict, universe: dict[str, list[str]], until: str):
     for mk, cs in universe.items():
         sfx = ".TW" if mk == "tw" else ".TWO"
         jobs += [(mk, [c + sfx for c in cs[i:i + BATCH]]) for i in range(0, len(cs), BATCH)]
-    jobs += [("idx", ["^TWII", "^TWOII", "0050.TW"])]
+    jobs += [("idx", ["^TWII", "^TWOII", "0050.TW", "0056.TW"])]
     with ThreadPoolExecutor(8) as ex:
         res = list(ex.map(lambda j: (j[0], fetch_charts(j[1])), jobs))
     date = doc["date"]
@@ -163,7 +163,7 @@ def backfill(doc: dict, universe: dict[str, list[str]], until: str):
             bars = [(t, h, l, cl, v) for t, h, l, cl, v in zip(c.get("timestamp") or [], q.get("high", []), q.get("low", []),
                                                                  q.get("close", []), q.get("volume", [])) if cl is not None]
             if mk == "idx":
-                key = {"^TWII": "tw", "^TWOII": "ot"}.get(sym, "e50")
+                key = {"^TWII": "tw", "^TWOII": "ot", "0050.TW": "e50", "0056.TW": "e56"}[sym]
                 for hm in want:
                     last = [cl for t, h, l, cl, v in bars if t < sec[hm]]
                     if last:
@@ -196,8 +196,9 @@ def backfill(doc: dict, universe: dict[str, list[str]], until: str):
         for mk in universe:
             o = acc[hm][mk]
             pt[mk] = [o[0], o[1], o[2], o[3], round(o[4], 1), idx[hm].get(mk)]
-        if idx[hm].get("e50"):
-            pt["e50"] = idx[hm]["e50"]
+        for k in ("e50", "e56"):
+            if idx[hm].get(k):
+                pt[k] = idx[hm][k]
         if pt["tw"][3]:
             pts.append(pt)
     doc["points"] = sorted(doc["points"] + pts, key=lambda p: p["t"])
@@ -207,10 +208,10 @@ def backfill(doc: dict, universe: dict[str, list[str]], until: str):
 
 def fill_e50(doc: dict):
     """補上缺少 0050 價格（e50）或加權指數的分鐘：以 Yahoo 1 分鐘 K 線取該分鐘之前最後一筆收盤價。"""
-    miss = [p for p in doc["points"] if p.get("e50") is None or not p.get("tw") or p["tw"][5] is None]
+    miss = [p for p in doc["points"] if p.get("e50") is None or p.get("e56") is None or not p.get("tw") or p["tw"][5] is None]
     if not miss:
         return
-    ch = fetch_charts(["0050.TW", "^TWII"])
+    ch = fetch_charts(["0050.TW", "0056.TW", "^TWII"])
     base = dt.datetime.fromisoformat(doc["date"] + "T00:00:00+08:00").timestamp()
     ser = {}
     for sym, c in ch.items():
@@ -222,11 +223,12 @@ def fill_e50(doc: dict):
         return round(v[-1], 2) if v else None
     n = 0
     for p in miss:
-        if p.get("e50") is None and (v := at("0050.TW", p["t"])) is not None:
-            p["e50"] = v; n += 1
+        for k, sym in (("e50", "0050.TW"), ("e56", "0056.TW")):
+            if p.get(k) is None and (v := at(sym, p["t"])) is not None:
+                p[k] = v; n += 1
         if p.get("tw") and p["tw"][5] is None and (v := at("^TWII", p["t"])) is not None:
             p["tw"][5] = v
-    print(f"補 0050 價格 {n} 分鐘")
+    print(f"補 0050／0056 價格 {n} 筆")
 
 
 def push_live(doc: dict, workdir: Path):
@@ -323,12 +325,13 @@ def main():
                       (idx.get(mk) or {}).get("z")]
             if (idx.get(mk) or {}).get("y"):
                 doc["prev"][mk] = idx[mk]["y"]
-        e50 = (idx.get("e50") or {}).get("z")
-        if e50 is None and doc["points"]:
-            e50 = doc["points"][-1].get("e50")      # 這一分鐘抓不到就沿用上一分鐘
-        pt["e50"] = e50
-        if (idx.get("e50") or {}).get("y"):
-            doc["prev"]["e50"] = idx["e50"]["y"]
+        for k in ("e50", "e56"):
+            v = (idx.get(k) or {}).get("z")
+            if v is None and doc["points"]:
+                v = doc["points"][-1].get(k)        # 這一分鐘抓不到就沿用上一分鐘
+            pt[k] = v
+            if (idx.get(k) or {}).get("y"):
+                doc["prev"][k] = idx[k]["y"]
         # 同一分鐘（含收盤後 13:30 的最後一筆）只保留最新
         doc["points"] = [x for x in doc["points"] if x["t"] != stamp] + [pt]
         doc["updated"] = t0.strftime("%H:%M:%S")
