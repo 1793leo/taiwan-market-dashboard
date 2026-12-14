@@ -1,5 +1,5 @@
 """
-均價之上：今日收盤價 > 當日均價（成交金額 ÷ 成交股數）且成交量 > 1,000 張的上市櫃普通股，
+均價之上：今日收漲、收盤價 > 當日均價（成交金額 ÷ 成交股數）且成交量 > 1,000 張的上市櫃普通股，
 附近三個月營收年增率（公開資訊觀測站 t21sc03 月營收彙總表）。
   營收資料：data/revenue/YYYY-MM.csv（code, rev, rev_ly, yoy）
   網站輸出：data/vwap.json
@@ -116,7 +116,7 @@ def write(data: Path, site: Path):
             if not (x.volume and x.turnover and x.close) or x.volume <= MIN_LOTS * 1000:
                 continue
             vw = x.turnover / x.volume
-            if x.close <= vw:
+            if x.close <= vw or not (pd.notna(x.change) and x.change > 0):   # 收盤 > 均價 且 今日收漲
                 continue
             prev = x.close - x.change if pd.notna(x.change) else None
             out_rows.append({

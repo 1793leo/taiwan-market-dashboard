@@ -1,4 +1,4 @@
-// 均價之上：今日收盤價 > 當日均價、成交量 > 1,000 張，附近三月營收年增率
+// 均價之上：今日收漲、收盤價 > 當日均價、成交量 > 1,000 張，附近三月營收年增率
 (function () {
   const $ = (id) => document.getElementById(id);
   const fmt = (n, d = 2) => n == null ? '—' : n.toLocaleString('zh-TW', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -38,11 +38,11 @@
       <td class="r">${pct(r.gap)}</td><td class="r">${r.lots.toLocaleString('zh-TW')}</td><td class="r">${fmt(r.amt)}</td>
       ${J.months.map((_, i) => `<td class="r">${pct(r.yoy[i])}</td>`).join('')}</tr>`).join('')
       || `<tr><td colspan="${COLS.length + J.months.length}" class="muted">沒有符合條件的個股</td></tr>`;
-    const all = J.rows, up = all.filter((r) => r.chg > 0).length, dn = all.filter((r) => r.chg < 0).length;
+    const all = J.rows, avg = (k) => all.length ? all.reduce((s, r) => s + (r[k] || 0), 0) / all.length : null;
     const g3 = all.filter((r) => r.yoy.length === 3 && r.yoy.every((v) => v != null && v > 0)).length;
     $('vw-n').textContent = rows.length === all.length ? all.length : `${rows.length} / ${all.length}`;
     $('vw-nd').textContent = `${J.date} 收盤`;
-    $('vw-ud').innerHTML = `<span class="up">${up}</span> / <span class="down">${dn}</span>`;
+    $('vw-ud').innerHTML = `${pct(avg('chg'))} / ${pct(avg('gap'))}`;
     $('vw-amt').textContent = fmt(all.reduce((s, r) => s + r.amt, 0), 0);
     $('vw-g3').textContent = g3;
     $('vw-g3d').textContent = J.months.length ? `${J.months.map((m) => +m.slice(5)).join('、')} 月皆年增` : '營收資料尚未就緒';
