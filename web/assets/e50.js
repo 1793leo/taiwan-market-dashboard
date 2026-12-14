@@ -190,7 +190,7 @@
     const follow = (src, dst, ds, val) => src.subscribeCrosshairMove((p) => {
       if (busy) return;
       busy = true;
-      const d = p && p.time ? p.time : null;
+      const d = p && p.time ? (typeof p.time === 'object' ? `${p.time.year}-${String(p.time.month).padStart(2, '0')}-${String(p.time.day).padStart(2, '0')}` : p.time) : null;
       const v = d ? val(d) : null;
       if (v != null) dst.setCrosshairPosition(v, d, ds); else dst.clearCrosshairPosition();
       lg(d ? drows.find((x) => x.date === d) : drows[drows.length - 1]); lgT(d);
