@@ -22,7 +22,6 @@ import cb
 import post
 import etf
 import etf_adjust
-import e50
 import vwap
 import trust
 
@@ -142,7 +141,6 @@ def build(data: Path, site: Path, start: dt.date | None = None):
     etf_adjust.build(site)
     trust.write(data, site)
     write_intraday(data, site)
-    e50.write(data, site)
     vwap.write(data, site)
     bl = data / "broker" / "latest.json"
     if bl.exists():
