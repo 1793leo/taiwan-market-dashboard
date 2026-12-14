@@ -22,6 +22,7 @@ import cb
 import post
 import etf
 import etf_adjust
+import e50
 import trust
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -140,6 +141,7 @@ def build(data: Path, site: Path, start: dt.date | None = None):
     etf_adjust.build(site)
     trust.write(data, site)
     write_intraday(data, site)
+    e50.write(data, site)
     bl = data / "broker" / "latest.json"
     if bl.exists():
         shutil.copy2(bl, site / "data" / "broker.json")

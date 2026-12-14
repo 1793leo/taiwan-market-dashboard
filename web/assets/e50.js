@@ -126,10 +126,45 @@
     render();
   }
 
+  // 日級別：每日收盤 0050 漲跌幅 − 加權指數漲跌幅
+  let drows = [];
+  async function daily() {
+    let j;
+    try { j = await (await fetch('data/e50_daily.json', { cache: 'no-cache' })).json(); } catch (e) { return; }
+    drows = j.rows.map((r) => ({ date: r[0], e50: r[1], r50: r[2], tw: r[3], rtw: r[4], sp: r[5] }));
+    const c = LightweightCharts.createChart($('chart-e5d'), {
+      layout: { background: { type: 'solid', color: 'transparent' }, textColor: C.muted, fontFamily: 'JetBrains Mono, monospace' },
+      grid: { vertLines: { color: C.grid }, horzLines: { color: C.grid } },
+      rightPriceScale: { borderColor: C.line, minimumWidth: 80 },
+      timeScale: { borderColor: C.line, fixLeftEdge: true, fixRightEdge: true },
+      crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+      localization: { locale: 'zh-TW' }, autoSize: true,
+    });
+    const s = c.addBaselineSeries({
+      baseValue: { type: 'price', price: 0 }, lineWidth: 2, priceLineVisible: false,
+      topLineColor: C.up, topFillColor1: 'transparent', topFillColor2: 'transparent',
+      bottomLineColor: C.down, bottomFillColor1: 'transparent', bottomFillColor2: 'transparent',
+      priceFormat: { type: 'custom', formatter: (v) => (v > 0 ? '+' : '') + v.toFixed(2) + '%', minMove: 0.01 },
+    });
+    s.createPriceLine({ price: 0, color: C.muted, lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+    s.setData(drows.map((r) => ({ time: r.date, value: r.sp })));
+    c.timeScale().fitContent();
+    const lg = (r) => {
+      const n = drows.length, pos = drows.filter((x) => x.sp > 0).length;
+      $('lg-e5d').innerHTML = !r ? '<b>日級別：0050 漲跌幅 − 加權指數漲跌幅</b>'
+        : `<b>日級別：0050 漲跌幅 − 加權指數漲跌幅</b> <span class="muted">${r.date}</span> <b>${sgn(r.sp)}</b>
+           <span class="muted">0050 ${fmt(r.e50)}</span> ${sgn(r.r50)} <span class="muted">加權 ${fmt(r.tw)}</span> ${sgn(r.rtw)}
+           <span class="muted">· 近一年 ${n} 天中 ${pos} 天強於大盤</span>`;
+    };
+    c.subscribeCrosshairMove((p) => lg(p && p.time ? drows.find((x) => x.date === p.time) : drows[drows.length - 1]));
+    lg(drows[drows.length - 1]);
+  }
+
   let started = false;
   async function init() {
     if (started) return;
     started = true;
+    daily();
     let dates = [];
     try { dates = await (await fetch('data/intraday/index.json', { cache: 'no-cache' })).json(); } catch (e) { dates = []; }
     dates = dates.filter((d) => d >= '2026-12-14');
