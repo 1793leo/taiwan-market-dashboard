@@ -75,7 +75,15 @@
 
   const isLiveWindow = () => { const w = tpeNow().getUTCDay(), hm = hmNow(); return w >= 1 && w <= 5 && hm >= '09:25' && hm <= '13:45'; };
 
+  // 主程式盤中若尚未記錄 0050（e50），改讀備援的 live50 分支
+  const hasE50 = (j) => j && (j.points || []).some((p) => p.e50 != null);
   async function loadLive() {
+    const j = await loadFrom(LIVE);
+    if (hasE50(j)) return j;
+    const k = await loadFrom(LIVE.replace('/live/', '/live50/'));
+    return hasE50(k) ? k : j;
+  }
+  async function loadFrom(LIVE) {
     const now = tpeNow(), tries = [];
     if (hmNow() > '13:30') tries.push('1330');
     for (let k = 1; k <= 6; k++) {
