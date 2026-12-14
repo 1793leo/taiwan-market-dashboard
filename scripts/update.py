@@ -28,6 +28,7 @@ import post  # noqa: E402
 import etf  # noqa: E402
 import trust  # noqa: E402
 import e50  # noqa: E402
+import vwap  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -185,6 +186,10 @@ def main():
             e50.update(DATA, log)
         except Exception as e:  # noqa: BLE001
             log(f"0050 日資料更新失敗 {e}")
+        try:
+            vwap.update(DATA, log)
+        except Exception as e:  # noqa: BLE001
+            log(f"月營收更新失敗 {e}")
     build.build(DATA, Path(args.site), start)
 
 

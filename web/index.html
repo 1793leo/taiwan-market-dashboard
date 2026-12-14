@@ -118,7 +118,25 @@
   </section>
 
   <section id="tab-vwap" class="panel">
-    <p class="note">此頁籤建置中。</p>
+    <div class="ct-head">
+      <span id="vw-status" class="pill">載入中…</span>
+      <input id="vw-q" class="vw-q" type="search" placeholder="搜尋代號／名稱">
+      <select id="vw-mk" class="pt-sel" aria-label="市場"><option value="">上市＋上櫃</option><option>上市</option><option>上櫃</option></select>
+      <label class="vw-chk"><input type="checkbox" id="vw-pos"> 近三月營收皆年增</label>
+    </div>
+    <div class="cards">
+      <div class="card"><div class="k">符合檔數</div><div class="v" id="vw-n">—</div><div class="d" id="vw-nd">—</div></div>
+      <div class="card"><div class="k">收盤上漲 / 下跌</div><div class="v" id="vw-ud">—</div><div class="d">符合個股中家數</div></div>
+      <div class="card"><div class="k">合計成交值</div><div class="v" id="vw-amt">—</div><div class="d">億元</div></div>
+      <div class="card"><div class="k">近三月營收皆年增</div><div class="v" id="vw-g3">—</div><div class="d" id="vw-g3d">—</div></div>
+    </div>
+    <div class="vw-wrap">
+      <table class="bk-table vw-table">
+        <thead><tr id="vw-head"></tr></thead>
+        <tbody id="vw-body"></tbody>
+      </table>
+    </div>
+    <p class="note">條件：今日收盤價 &gt; 當日均價（成交金額 ÷ 成交股數），且成交量 &gt; 1,000 張；上市櫃普通股。「距均價」＝收盤價 ÷ 均價 − 1。營收年增率取最近三個已公布月份（公開資訊觀測站月營收，— 表示尚未公布或無去年同期）。點欄位標題可排序。每個交易日盤後 15:40 更新。</p>
   </section>
 
   <section id="tab-contrib" class="panel">
@@ -468,5 +486,6 @@
 <script src="assets/trust.js"></script>
 <script src="assets/intraday.js"></script>
 <script src="assets/e50.js"></script>
+<script src="assets/vwap.js"></script>
 </body>
 </html>

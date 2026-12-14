@@ -355,3 +355,13 @@ button.cal-day:hover { border-color: var(--b20); }
 .ej-row.soon td:first-child { box-shadow: inset 3px 0 0 var(--up); }
 .ej-row.dim td { opacity: .7; }
 .ej-extra td { font-size: 11px; padding-top: 0; border-bottom: 1px dashed var(--line); }
+
+/* 均價之上 */
+.vw-wrap { overflow: auto; max-height: 75vh; border: 1px solid var(--line); border-radius: 8px; }
+.vw-table { width: 100%; }
+.vw-table th { position: sticky; top: 0; background: var(--panel, var(--bg)); cursor: pointer; white-space: nowrap; user-select: none; z-index: 1; }
+.vw-table th.on::after { content: attr(data-dir); margin-left: 2px; color: var(--muted); }
+.vw-table td { white-space: nowrap; }
+.vw-table td.r, .vw-table th.r { text-align: right; }
+.vw-q { background: transparent; color: inherit; border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; width: 140px; }
+.vw-chk { font-size: 13px; color: var(--muted); display: inline-flex; gap: 4px; align-items: center; }
