@@ -159,8 +159,46 @@
            <span class="muted">0050 ${fmt(r.e50)}</span> ${sgn(r.r50)} <span class="muted">0056 ${fmt(r.tw)}</span> ${sgn(r.rtw)}
            <span class="muted">· 近一年 ${n} 天中 ${pos} 天強於 0056</span>`;
     };
-    c.subscribeCrosshairMove((p) => lg(p && p.time ? drows.find((x) => x.date === p.time) : drows[drows.length - 1]));
-    lg(drows[drows.length - 1]);
+    // 上方：加權指數日 K（與日級別強度圖組圖連動）
+    let tx = null;
+    try { tx = (await (await fetch('data/dashboard.json', { cache: 'no-cache' })).json()).taiex; } catch (e) { tx = null; }
+    const want = new Set(drows.map((r) => r.date));
+    const krows = [];
+    if (tx) tx.date.forEach((d, i) => { if (want.has(d)) krows.push({ time: d, open: tx.open[i], high: tx.high[i], low: tx.low[i], close: tx.close[i], prev: i ? tx.close[i - 1] : null }); });
+    const t = LightweightCharts.createChart($('chart-e5t'), {
+      layout: { background: { type: 'solid', color: 'transparent' }, textColor: C.muted, fontFamily: 'JetBrains Mono, monospace' },
+      grid: { vertLines: { color: C.grid }, horzLines: { color: C.grid } },
+      rightPriceScale: { borderColor: C.line, minimumWidth: 80 },
+      timeScale: { borderColor: C.line, fixLeftEdge: true, fixRightEdge: true, visible: false },
+      crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+      localization: { locale: 'zh-TW' }, autoSize: true,
+    });
+    const k = t.addCandlestickSeries({ upColor: C.up, downColor: C.down, borderUpColor: C.up, borderDownColor: C.down, wickUpColor: C.up, wickDownColor: C.down, priceLineVisible: false });
+    // 兩圖都放同一組日期（日級別有資料的日子），邏輯座標才對得齊
+    const have = new Set(krows.map((r) => r.time));
+    k.setData([...krows, ...drows.filter((r) => !have.has(r.date)).map((r) => ({ time: r.date }))].sort((a, b) => (a.time < b.time ? -1 : 1)));
+    t.timeScale().fitContent();
+    const lgT = (d) => {
+      const r = krows.find((x) => x.time === d) || krows[krows.length - 1];
+      if (!r) { $('lg-e5t').innerHTML = '<b>加權指數</b>'; return; }
+      const ch = r.prev ? (r.close / r.prev - 1) * 100 : null;
+      $('lg-e5t').innerHTML = `<b>加權指數</b> <span class="muted">${r.time}</span> 開 ${fmt(r.open)} 高 ${fmt(r.high)} 低 ${fmt(r.low)} 收 <b>${fmt(r.close)}</b> ${sgn(ch)}`;
+    };
+    const sync = (a, b) => a.timeScale().subscribeVisibleLogicalRangeChange((rg) => rg && b.timeScale().setVisibleLogicalRange(rg));
+    sync(c, t); sync(t, c);
+    let busy = false;
+    const follow = (src, dst, ds, val) => src.subscribeCrosshairMove((p) => {
+      if (busy) return;
+      busy = true;
+      const d = p && p.time ? p.time : null;
+      const v = d ? val(d) : null;
+      if (v != null) dst.setCrosshairPosition(v, d, ds); else dst.clearCrosshairPosition();
+      lg(d ? drows.find((x) => x.date === d) : drows[drows.length - 1]); lgT(d);
+      busy = false;
+    });
+    follow(c, t, k, (d) => (krows.find((x) => x.time === d) || {}).close);
+    follow(t, c, s, (d) => (drows.find((x) => x.date === d) || {}).sp);
+    lg(drows[drows.length - 1]); lgT(null);
   }
 
   let started = false;
