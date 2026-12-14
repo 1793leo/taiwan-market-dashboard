@@ -21,6 +21,23 @@ CODE = "0050"
 START = dt.date(2025, 12, 1)   # 回補過去一年
 
 
+def ex_ref(day: dt.date):
+    """證交所 TWT49U 除權息計算結果：回傳 0050 當天的除權息參考價"""
+    d = day.strftime("%Y%m%d")
+    j = twdata._request("GET", "https://www.twse.com.tw/rwd/zh/exRight/TWT49U",
+                        params={"startDate": d, "endDate": d, "response": "json"})
+    f = [twdata._clean_field(x) for x in j.get("fields") or []]
+    if not j.get("data"):
+        return None
+    ic = f.index("股票代號")
+    ir = next(i for i, x in enumerate(f) if "參考價" in x)
+    for r in j["data"]:
+        if str(r[ic]).strip() == CODE:
+            time.sleep(3)
+            return twdata.num(r[ir])
+    return None
+
+
 def fetch_month(y: int, m: int) -> list[dict]:
     j = twdata._request("GET", "https://www.twse.com.tw/rwd/zh/afterTrading/STOCK_DAY",
                         params={"date": f"{y}{m:02d}01", "stockNo": CODE, "response": "json"})
@@ -36,6 +53,12 @@ def fetch_month(y: int, m: int) -> list[dict]:
         if close is None or mag is None:
             continue
         chg = -mag if s.startswith("-") else mag
+        day = twdata.roc_to_date(d[0])
+        if s.startswith("X"):          # 除權息日：漲跌價差不提供，改以除權息參考價計算
+            ref = ex_ref(day)
+            chg = round(close - ref, 4) if ref else None
+            if chg is None:
+                continue
         out.append({"date": twdata.roc_to_date(d[0]).isoformat(), "close": close, "change": chg})
     return out
 
@@ -49,7 +72,9 @@ def update(data: Path, log=print):
     while (y, m) <= (today.year, today.month):
         months.append((y, m))
         y, m = (y + 1, 1) if m == 12 else (y, m + 1)
-    have_m = {d[:7] for d in have}
+    # 除權息日舊資料（漲跌價差為 0）需重抓
+    bad = {d[:7] for d in df[df["change"] == 0]["date"]} if len(df) else set()
+    have_m = {d[:7] for d in have} - bad
     # 已有的月份只重抓最近兩個月
     todo = [ym for ym in months if f"{ym[0]}-{ym[1]:02d}" not in have_m or ym >= months[-2]]
     rows = []
