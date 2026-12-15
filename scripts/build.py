@@ -22,6 +22,7 @@ import post
 import etf
 import etf_adjust
 import trust
+import inst
 
 ROOT = Path(__file__).resolve().parent.parent
 WINDOWS = (5, 20)
@@ -137,6 +138,7 @@ def build(data: Path, site: Path, start: dt.date | None = None):
     etf.write(data, site)
     etf_adjust.build(site)
     trust.write(data, site)
+    inst.write(data, site)
     write_intraday(data, site)
     bl = data / "broker" / "latest.json"
     if bl.exists():

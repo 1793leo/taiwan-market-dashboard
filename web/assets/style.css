@@ -365,3 +365,11 @@ button.cal-day:hover { border-color: var(--b20); }
 .vw-table td.r, .vw-table th.r { text-align: right; }
 .vw-q { background: transparent; color: inherit; border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; width: 140px; }
 .vw-chk { font-size: 13px; color: var(--muted); display: inline-flex; gap: 4px; align-items: center; }
+
+/* 法人買賣超 */
+.in2-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 900px) { .in2-grid { grid-template-columns: 1fr; } }
+.in2-h { font-weight: 700; padding: 6px 4px 8px; }
+.in2-table td, .in2-table th { white-space: nowrap; }
+.in2-table td.r, .in2-table th.r { text-align: right; }
+.in2-table .code { color: var(--muted); font-size: 12px; margin-left: 4px; }
