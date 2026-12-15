@@ -373,3 +373,4 @@ button.cal-day:hover { border-color: var(--b20); }
 .in2-table td, .in2-table th { white-space: nowrap; }
 .in2-table td.r, .in2-table th.r { text-align: right; }
 .in2-table .code { color: var(--muted); font-size: 12px; margin-left: 4px; }
+.in2-star { color: #f5a524; margin-right: 3px; }
