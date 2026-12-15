@@ -123,7 +123,7 @@ def write(data: Path, site: Path):
     m = st.merge(mg[["date", "market", "code", "mprev", "mbal", "dt"]], on=["date", "market", "code"])
     rows = []
     for (mk, code), g in m.groupby(["market", "code"]):
-        if len(g) < WINDOW or g["mbal"].isna().any():
+        if len(g) < WINDOW or g["mbal"].isna().any() or pd.isna(g["mprev"].iloc[0]) or g["close"].isna().iloc[-1]:
             continue
         g = g.sort_values("date")
         inc = g["mbal"].iloc[-1] - g["mprev"].iloc[0]
@@ -131,11 +131,11 @@ def write(data: Path, site: Path):
         if inc <= 0 or net <= 0 or inc / net <= THRESHOLD:
             continue
         last, first = g.iloc[-1], g.iloc[0]
-        ref0 = first["close"] - first["change"] if pd.notna(first["change"]) else None
+        ref0 = first["close"] - first["change"] if pd.notna(first["change"]) and pd.notna(first["close"]) else None
         rows.append({
             "code": code, "name": last["name"], "mkt": "上市" if mk == "twse" else "上櫃",
             "ratio": round(inc / net * 100, 2), "inc": int(inc), "net": int(round(net)), "bal": int(last["mbal"]),
-            "dtp": round(g["dt"].sum() / g["volume"].sum() * 100, 1) if g["volume"].sum() else None,
+            "dtp": round(g["dt"].fillna(0).sum() / g["volume"].sum() * 100, 1) if g["volume"].sum() > 0 else None,
             "close": float(last["close"]),
             "ret": round((last["close"] / ref0 - 1) * 100, 2) if ref0 else None,
         })
