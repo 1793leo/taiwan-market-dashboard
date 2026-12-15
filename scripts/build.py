@@ -15,14 +15,12 @@ from pathlib import Path
 
 import pandas as pd
 
-import contrib
 import hot
 import block
 import cb
 import post
 import etf
 import etf_adjust
-import vwap
 import trust
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -132,7 +130,6 @@ def build(data: Path, site: Path, start: dt.date | None = None):
     (site / "data" / "dashboard.json").write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
     write_ma_live(stocks, site)
-    contrib.write(data, site)
     hot.write(data, site)
     block.write(data, site)
     cb.write(data, site)
@@ -141,7 +138,6 @@ def build(data: Path, site: Path, start: dt.date | None = None):
     etf_adjust.build(site)
     trust.write(data, site)
     write_intraday(data, site)
-    vwap.write(data, site)
     bl = data / "broker" / "latest.json"
     if bl.exists():
         shutil.copy2(bl, site / "data" / "broker.json")

@@ -20,8 +20,6 @@
   <nav class="tabs" role="tablist">
     <button class="tab active" data-tab="ma-trend" role="tab">市場均線風向</button>
     <button class="tab" data-tab="intra" role="tab">盤中均線</button>
-    <button class="tab" data-tab="vwap" role="tab">均價之上</button>
-    <button class="tab" data-tab="contrib" role="tab">貢獻點數</button>
     <button class="tab" data-tab="hot" role="tab">成交重心股</button>
     <button class="tab" data-tab="block" role="tab">鉅額交易</button>
     <button class="tab" data-tab="cb" role="tab">可轉債</button>
@@ -91,56 +89,6 @@
     </div>
 
     <p class="note">每個交易日 09:30 起每 1 分鐘更新一次（網頁開著時自動刷新）。個股「盤中均價」直接取自 Yahoo 股市報價 API 提供的均價（avgPrice），與當下成交價比較：成交價 ＞ 均價 計入「均價之上」，＜ 均價 計入「均價之下」，相等另計；尚未成交的個股不列入。若當天統計程式較晚啟動，缺少的分鐘以 Yahoo 個股 1 分鐘 K 線回推（均價＝累計 典型價×成交量 ÷ 成交量），圖上以淡色顯示並在說明列標註「回推估算」。範圍為上市、上櫃普通股（排除 ETF、權證、特別股等）。指數取自證交所 MIS；柱狀圖為每分鐘普通股成交值（億元）。下拉選單可回看過去的交易日。</p>
-  </section>
-
-  <section id="tab-vwap" class="panel">
-    <div class="ct-head">
-      <span id="vw-status" class="pill">載入中…</span>
-      <input id="vw-q" class="vw-q" type="search" placeholder="搜尋代號／名稱">
-      <select id="vw-mk" class="pt-sel" aria-label="市場"><option value="">上市＋上櫃</option><option>上市</option><option>上櫃</option></select>
-      <label class="vw-chk"><input type="checkbox" id="vw-pos"> 近三月營收皆年增</label>
-    </div>
-    <div class="cards">
-      <div class="card"><div class="k">符合檔數</div><div class="v" id="vw-n">—</div><div class="d" id="vw-nd">—</div></div>
-      <div class="card"><div class="k">平均漲幅 / 距均價</div><div class="v" id="vw-ud">—</div><div class="d">符合個股平均</div></div>
-      <div class="card"><div class="k">合計成交值</div><div class="v" id="vw-amt">—</div><div class="d">億元</div></div>
-      <div class="card"><div class="k">近三月營收皆年增</div><div class="v" id="vw-g3">—</div><div class="d" id="vw-g3d">—</div></div>
-    </div>
-    <div class="vw-wrap">
-      <table class="bk-table vw-table">
-        <thead><tr id="vw-head"></tr></thead>
-        <tbody id="vw-body"></tbody>
-      </table>
-    </div>
-    <p class="note">條件：今日收漲，且收盤價 &gt; 當日均價（成交金額 ÷ 成交股數），且成交量 &gt; 1,000 張；上市櫃普通股。「距均價」＝收盤價 ÷ 均價 − 1。營收年增率取最近三個已公布月份（公開資訊觀測站月營收，— 表示尚未公布或無去年同期）。點欄位標題可排序。每個交易日盤後 15:40 更新。</p>
-  </section>
-
-  <section id="tab-contrib" class="panel">
-    <div class="ct-head">
-      <span id="ct-status" class="pill">載入中…</span>
-      <span id="ct-time" class="ct-time"></span>
-    </div>
-    <div class="cards">
-      <div class="card"><div class="k">加權指數</div><div class="v" id="ct-idx">—</div><div class="d" id="ct-idxchg">—</div></div>
-      <div class="card"><div class="k">前 100 大權值股合計</div><div class="v" id="ct-top">—</div><div class="d" id="ct-topsub">—</div></div>
-      <div class="card"><div class="k">其他個股</div><div class="v" id="ct-other">—</div><div class="d">大盤漲跌 − 前 100 大合計</div></div>
-      <div class="card"><div class="k">最大影響</div><div class="v" id="ct-max">—</div><div class="d" id="ct-maxsub">—</div></div>
-    </div>
-    <div class="ct-cols">
-      <div class="ct-col">
-        <div class="ct-colhead"><h3 class="up">正貢獻</h3><span id="ct-pos-sum" class="up"></span></div>
-        <ol id="ct-pos" class="ct-list"></ol>
-        <button id="ct-pos-more" class="more" hidden></button>
-      </div>
-      <div class="ct-col">
-        <div class="ct-colhead"><h3 class="down">負貢獻</h3><span id="ct-neg-sum" class="down"></span></div>
-        <ol id="ct-neg" class="ct-list"></ol>
-        <button id="ct-neg-more" class="more" hidden></button>
-      </div>
-    </div>
-    <p class="note" id="ct-note">
-      上市市值前 100 大普通股。貢獻點數 = 漲跌 × 發行股數 ÷ 加權指數除數（除數 = 上市總市值 ÷ 指數），漲跌以參考價計算，除權息日已調整。盤中每 15 秒更新即時報價；收盤後由每日排程更新為官方收盤結果。資料來源：臺灣證券交易所。
-    </p>
   </section>
 
   <section id="tab-hot" class="panel">
@@ -449,7 +397,6 @@
 
 <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 <script src="assets/app.js"></script>
-<script src="assets/contrib.js"></script>
 <script src="assets/hot.js"></script>
 <script src="assets/block.js"></script>
 <script src="assets/cb.js"></script>
@@ -461,6 +408,5 @@
 <script src="assets/etf_adj.js"></script>
 <script src="assets/trust.js"></script>
 <script src="assets/intraday.js"></script>
-<script src="assets/vwap.js"></script>
 </body>
 </html>
