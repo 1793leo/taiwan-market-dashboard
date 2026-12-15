@@ -8,23 +8,15 @@
 
   const body = (rows) => rows.map((r, i) => `<tr>
       <td class="muted">${i + 1}</td><td>${r.name}<span class="code">${r.code}${r.mkt === '上櫃' ? '櫃' : ''}</span></td>
-      <td class="r"><b>${fmt(Math.abs(r.amt))}</b></td><td class="r">${Math.abs(r.lots).toLocaleString('zh-TW')}</td>
-      <td class="r hide-sm">${r.pv == null ? '—' : fmt(r.pv, 1) + '%'}</td><td class="r">${fmt(r.close)}</td><td class="r">${pct(r.chg)}</td></tr>`).join('')
-    || '<tr><td colspan="7" class="muted">沒有資料</td></tr>';
+      <td class="r">${r.lots.toLocaleString('zh-TW')}</td><td class="r">${fmt(r.close)}</td><td class="r">${pct(r.chg)}</td>
+      <td class="r"><b class="${r.amt > 0 ? 'up' : 'down'}">${r.amt > 0 ? '+' : ''}${fmt(r.amt)}</b></td></tr>`).join('')
+    || '<tr><td colspan="6" class="muted">沒有資料</td></tr>';
 
   function render() {
     const d = J[who], f = (rows) => rows.filter((r) => !mk || r.mkt === mk);
     const b = f(d.buy), s = f(d.sell);
     $('in2-bbody').innerHTML = body(b);
     $('in2-sbody').innerHTML = body(s);
-    const sb = b.reduce((a, r) => a + r.amt, 0), ss = s.reduce((a, r) => a + r.amt, 0), net = sb + ss;
-    $('in2-k1').textContent = `${NAME[who]}買超合計`;
-    $('in2-k2').textContent = `${NAME[who]}賣超合計`;
-    $('in2-buy').textContent = fmt(sb);
-    $('in2-buyd').textContent = `${b.length} 檔 · 億元`;
-    $('in2-sell').textContent = fmt(Math.abs(ss));
-    $('in2-selld').textContent = `${s.length} 檔 · 億元`;
-    $('in2-net').innerHTML = `<span class="${net > 0 ? 'up' : net < 0 ? 'down' : ''}">${net > 0 ? '+' : ''}${fmt(net)}</span>`;
   }
 
   const seg = (id, attr, set) => $(id).querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
