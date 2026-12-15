@@ -54,7 +54,7 @@ def fetch_tpex(date: dt.date) -> list[dict]:
 
 
 def _trading_days(data: Path, n: int) -> list[str]:
-    fs = sorted((data / "stocks" / "twse").glob("20*.csv"))[-2:]
+    fs = sorted((data / "stocks" / "twse").glob("20*.csv"))[-3:]
     days = sorted(set(pd.concat([pd.read_csv(p, usecols=["date"]) for p in fs])["date"])) if fs else []
     return days[-n:]
 
@@ -62,7 +62,7 @@ def _trading_days(data: Path, n: int) -> list[str]:
 def update(data: Path, log=print):
     folder = data / "inst"
     folder.mkdir(parents=True, exist_ok=True)
-    for d in _trading_days(data, 3):
+    for d in _trading_days(data, 20):          # 缺的日子補抓（已有的跳過）
         p = folder / f"{d}.csv"
         old = pd.read_csv(p, dtype={"code": str}) if p.exists() else pd.DataFrame(columns=COLS)
         have = set(old["market"])
@@ -129,5 +129,52 @@ def write(data: Path, site: Path):
     (site / "data").mkdir(parents=True, exist_ok=True)
     (site / "data" / "inst.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":"), allow_nan=False),
                                              encoding="utf-8")
+    write_anom(data, site)
     print(f"inst: {d} 外資買 {len(out['foreign']['buy'])} 賣 {len(out['foreign']['sell'])}，"
           f"投信買 {len(out['trust']['buy'])} 賣 {len(out['trust']['sell'])}")
+
+
+# ---------------------------------------------------------------- 外資操作異常股
+def limit_down_price(ref: float) -> float:
+    """跌停價：參考價 × 0.9 以上、符合該價位升降單位的最低價"""
+    import math
+    from post import tick
+    raw = ref * 0.9
+    t = tick(raw)
+    return round(math.ceil(raw / t - 1e-9) * t, 2)
+
+
+def write_anom(data: Path, site: Path):
+    """當日收盤漲停且外資賣超、或收盤跌停且外資買超的普通股"""
+    from post import limit_up_price
+    days = {}
+    for p in sorted((data / "inst").glob("20*.csv")):
+        d = p.stem
+        df = pd.read_csv(p, dtype={"code": str}).drop_duplicates(["market", "code"])
+        px = _prices(data, d)
+        if px.empty:
+            continue
+        df = df.merge(px, on=["market", "code"])
+        rows = []
+        for r in df.itertuples():
+            if pd.isna(r.change) or not r.close or pd.isna(r.foreign) or abs(r.foreign) < 1000:   # 未滿 1 張不列
+                continue
+            ref = r.close - r.change
+            if ref <= 0:
+                continue
+            up = abs(r.close - limit_up_price(ref)) < 1e-6
+            dn = abs(r.close - limit_down_price(ref)) < 1e-6
+            if not ((up and r.foreign < 0) or (dn and r.foreign > 0)):
+                continue
+            rows.append({
+                "code": r.code, "name": r.name, "mkt": "上市" if r.market == "twse" else "上櫃",
+                "type": "漲停・外資賣超" if up else "跌停・外資買超", "up": bool(up),
+                "close": r.close, "chg": round(r.change / ref * 100, 2),
+                "flots": int(round(r.foreign / 1000)), "famt": round(r.foreign * r.close / 1e8, 3),
+                "tlots": None if pd.isna(r.trust) else int(round(r.trust / 1000)),
+                "vol": int(r.volume // 1000) if r.volume == r.volume else None,
+            })
+        days[d] = sorted(rows, key=lambda x: (not x["up"], -abs(x["famt"])))
+    (site / "data" / "inst_anom.json").write_text(json.dumps({"days": days}, ensure_ascii=False, separators=(",", ":"),
+                                                             allow_nan=False), encoding="utf-8")
+    print("inst_anom:", {d: len(v) for d, v in list(days.items())[-3:]})
