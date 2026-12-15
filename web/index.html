@@ -29,6 +29,7 @@
     <button class="tab" data-tab="trust" role="tab">投信異常賣超</button>
     <button class="tab" data-tab="inst" role="tab">法人買賣超</button>
     <button class="tab" data-tab="fanom" role="tab">外資操作異常股</button>
+    <button class="tab" data-tab="margin" role="tab">融資鎖碼股</button>
   </nav>
 </header>
 
@@ -217,6 +218,20 @@
       </table>
     </div>
     <p class="note">列出條件：當日收盤漲停且外資賣超，或收盤跌停且外資買超（上市櫃普通股，外資買賣超未滿 1 張不列）。漲跌停以參考價（收盤價 − 漲跌）± 10% 並依升降單位計算；外資＝外陸資（不含外資自營商）；金額＝外資買賣超股數 × 收盤價（估算）。資料來源：證交所 T86、櫃買中心三大法人買賣明細；每個交易日盤後更新。</p>
+  </section>
+
+  <section id="tab-margin" class="panel">
+    <div class="ct-head">
+      <span id="mg-status" class="pill">載入中…</span>
+      <div class="seg pt-sub" id="mg-mk"><button data-m="" class="on">全部</button><button data-m="上市">上市</button><button data-m="上櫃">上櫃</button></div>
+    </div>
+    <div class="ct-col bk-box">
+      <table class="bk-table in2-table">
+        <thead><tr><th>#</th><th>名稱</th><th class="r">收盤</th><th class="r">10日漲跌</th><th class="r">10日融資增加(張)</th><th class="r">10日淨成交量(張)</th><th class="r hide-sm">當沖比重</th><th class="r hide-sm">融資餘額(張)</th><th class="r">融資增加 ÷ 淨成交量</th></tr></thead>
+        <tbody id="mg-body"></tbody>
+      </table>
+    </div>
+    <p class="note">條件：近 10 個交易日融資增加張數 ÷ 淨成交量 ＞ 10%（上市櫃普通股）。融資增加＝最後一日融資餘額 − 10 日前融資餘額；淨成交量＝Σ（成交量 − 現股當沖成交量）；當沖比重＝10 日當沖量 ÷ 10 日成交量；10 日漲跌以第一日的參考價計算。資料來源：證交所 MI_MARGN、TWTB4U，櫃買中心融資融券餘額、現股當沖交易統計；每個交易日盤後更新。</p>
   </section>
 
   <section id="tab-cb" class="panel">
@@ -445,6 +460,7 @@
 <script src="assets/trust.js"></script>
 <script src="assets/inst.js"></script>
 <script src="assets/fanom.js"></script>
+<script src="assets/margin.js"></script>
 <script src="assets/intraday.js"></script>
 </body>
 </html>
