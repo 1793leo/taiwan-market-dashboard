@@ -9,10 +9,10 @@
     $('mg-body').innerHTML = rows.map((r, i) => `<tr>
       <td class="muted">${i + 1}</td><td>${r.name}<span class="code">${r.code}${r.mkt === '上櫃' ? '櫃' : ''}</span></td>
       <td class="r">${fmt(r.close)}</td><td class="r">${sg(r.ret)}</td>
-      <td class="r">${r.inc.toLocaleString('zh-TW')}</td><td class="r">${r.net.toLocaleString('zh-TW')}</td>
+      <td class="r">${r.inc.toLocaleString('zh-TW')}</td><td class="r">${r.net.toLocaleString('zh-TW')}</td><td class="r hide-sm">${r.avg.toLocaleString('zh-TW')}</td>
       <td class="r hide-sm">${r.dtp == null ? '—' : fmt(r.dtp, 1) + '%'}</td><td class="r hide-sm">${r.bal.toLocaleString('zh-TW')}</td>
       <td class="r"><b>${fmt(r.ratio)}%</b></td></tr>`).join('')
-      || '<tr><td colspan="9" class="muted">沒有符合條件的個股</td></tr>';
+      || '<tr><td colspan="10" class="muted">沒有符合條件的個股</td></tr>';
     $('mg-status').textContent = `${J.from} ~ ${J.to} · ${rows.length} 檔`;
   }
   let started = false;

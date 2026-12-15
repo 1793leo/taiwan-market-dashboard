@@ -1,5 +1,5 @@
 """
-融資鎖碼股：近 10 個交易日融資增加張數 ÷ 淨成交量（成交量 − 當沖量）＞ 10% 的上市櫃普通股。
+融資鎖碼股：近 10 個交易日融資增加張數 ÷ 淨成交量（成交量 − 當沖量）＞ 10%，且近 10 日平均成交量 ＞ 1,000 張的上市櫃普通股。
 
 資料來源（每日一檔，存 data/margin/YYYY-MM-DD.csv：market, code, name, mprev, mbal, dt）
   上市融資：證交所 MI_MARGN 融資融券彙總（前日餘額、今日餘額，單位：張）
@@ -25,6 +25,7 @@ import twdata
 COLS = ["market", "code", "name", "mprev", "mbal", "dt"]
 WINDOW = 10
 THRESHOLD = 0.10
+MIN_AVG_LOTS = 1000          # 近 10 日平均成交量下限（張）
 
 
 def _tbl(j: dict, key: str) -> dict | None:
@@ -126,6 +127,9 @@ def write(data: Path, site: Path):
         if len(g) < WINDOW or g["mbal"].isna().any() or pd.isna(g["mprev"].iloc[0]) or g["close"].isna().iloc[-1]:
             continue
         g = g.sort_values("date")
+        avg = g["volume"].sum() / WINDOW / 1000
+        if avg <= MIN_AVG_LOTS:
+            continue
         inc = g["mbal"].iloc[-1] - g["mprev"].iloc[0]
         net = ((g["volume"] - g["dt"].fillna(0)).clip(lower=0).sum()) / 1000
         if inc <= 0 or net <= 0 or inc / net <= THRESHOLD:
@@ -136,10 +140,10 @@ def write(data: Path, site: Path):
             "code": code, "name": last["name"], "mkt": "上市" if mk == "twse" else "上櫃",
             "ratio": round(inc / net * 100, 2), "inc": int(inc), "net": int(round(net)), "bal": int(last["mbal"]),
             "dtp": round(g["dt"].fillna(0).sum() / g["volume"].sum() * 100, 1) if g["volume"].sum() > 0 else None,
-            "close": float(last["close"]),
+            "close": float(last["close"]), "avg": int(round(avg)),
             "ret": round((last["close"] / ref0 - 1) * 100, 2) if ref0 else None,
         })
-    out = {"from": win[0], "to": win[-1], "window": WINDOW, "threshold": THRESHOLD * 100,
+    out = {"from": win[0], "to": win[-1], "window": WINDOW, "threshold": THRESHOLD * 100, "min_avg": MIN_AVG_LOTS,
            "rows": sorted(rows, key=lambda r: -r["ratio"])}
     (site / "data").mkdir(parents=True, exist_ok=True)
     (site / "data" / "margin.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":"), allow_nan=False),
