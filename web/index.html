@@ -36,7 +36,8 @@
       <button class="tab" data-tab="etf" role="tab">ETF</button>
     </div>
     <div class="sgrp" data-g="cal" hidden>
-      <button class="tab" data-tab="cal" role="tab">行事曆</button>
+      <button class="tab" data-tab="cal-ev" role="tab">財經事件</button>
+      <button class="tab" data-tab="cal-call" role="tab">法說會</button>
     </div>
     <div class="sgrp" data-g="after" hidden>
       <button class="tab" data-tab="trust" role="tab">投信異常賣超</button>
@@ -248,7 +249,7 @@
     <p class="note">條件：近 10 個交易日融資增加張數 ÷ 淨成交量 ＞ 10%，且近 10 日平均成交量 ＞ 1,000 張（上市櫃普通股）。融資增加＝最後一日融資餘額 − 10 日前融資餘額；淨成交量＝Σ（成交量 − 現股當沖成交量）；當沖比重＝10 日當沖量 ÷ 10 日成交量；10 日漲跌以第一日的參考價計算。資料來源：證交所 MI_MARGN、TWTB4U，櫃買中心融資融券餘額、現股當沖交易統計；每個交易日盤後更新。</p>
   </section>
 
-  <section id="tab-cal" class="panel">
+  <section id="tab-cal-ev" class="panel">
     <div class="bk-layout">
       <aside class="bk-cal ct-col">
         <div class="cal-head">
@@ -263,8 +264,30 @@
       </aside>
       <div class="bk-main">
         <div class="ev-day ct-col">
-          <div class="ev-day-head"><b id="ev-sel">—</b><span id="ev-rel" class="muted"></span></div>
+          <div class="ev-day-head"><b id="ev-sel">—</b><span id="ev-rel" class="muted"></span><span id="ev-cnt" class="muted"></span></div>
           <div id="ev-list"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-cal-call" class="panel">
+    <div class="bk-layout">
+      <aside class="bk-cal ct-col">
+        <div class="cal-head">
+          <button id="call-prev" class="cal-nav" aria-label="上個月">‹</button>
+          <b id="call-title">—</b>
+          <button id="call-next" class="cal-nav" aria-label="下個月">›</button>
+        </div>
+        <div class="cal-grid cal-wk"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>
+        <div id="call-days" class="cal-grid"></div>
+        <button id="call-today" class="ev-today">回到今天</button>
+        <div id="call-legend" class="ev-legend"></div>
+      </aside>
+      <div class="bk-main">
+        <div class="ev-day ct-col">
+          <div class="ev-day-head"><b id="call-sel">—</b><span id="call-rel" class="muted"></span><span id="call-cnt" class="muted"></span></div>
+          <div id="call-list"></div>
         </div>
       </div>
     </div>
