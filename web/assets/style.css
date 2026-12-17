@@ -394,3 +394,34 @@ button.cal-day:hover { border-color: var(--b20); }
 .mtab:not(.active):hover { background: var(--tab-soft); color: var(--tab-soft-text); }
 .subtabs .tab.active { background: var(--tab-soft); color: var(--tab-soft-text); border-color: transparent; font-weight: 700; }
 .subtabs .tab:not(.active):hover { color: var(--text); }
+
+/* 行事曆 */
+.cal-day.today b { color: var(--up); }
+.cal-day.today { border-color: var(--up) !important; }
+.cal-day.has { background: var(--tab-soft); }
+.cal-day .dots { display: flex; gap: 2px; height: 6px; }
+.cal-day .dots s { width: 5px; height: 5px; border-radius: 50%; background: var(--c); text-decoration: none; }
+.ev-today { margin-top: 10px; width: 100%; padding: 6px; border-radius: 8px; border: 1px solid var(--line); background: none;
+  color: var(--text); font: inherit; cursor: pointer; }
+.ev-today:hover { background: var(--tab-soft); }
+.ev-legend { display: flex; flex-wrap: wrap; gap: 6px 10px; margin-top: 12px; font-size: 12px; color: var(--muted); }
+.ev-legend span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c); margin-right: 4px; }
+.ev-day, .ev-up { padding: 18px 20px; margin-bottom: 16px; }
+.ev-day-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px; }
+.ev-day-head b { font-size: 20px; }
+.ev-sec { font-weight: 700; margin-bottom: 10px; }
+.ev-item { display: grid; grid-template-columns: 64px 1fr; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.ev-item:first-child { border-top: none; }
+.ev-time { font: 500 13px "JetBrains Mono", monospace; color: var(--muted); padding-top: 2px; }
+.ev-title { font-size: 15px; font-weight: 600; line-height: 1.5; }
+.ev-tag { display: inline-block; font-size: 11px; padding: 1px 8px; border-radius: 999px; margin-right: 6px; vertical-align: 2px;
+  color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); border: 1px solid color-mix(in srgb, var(--c) 35%, transparent); }
+.ev-note { font-size: 13px; color: var(--muted); margin-top: 4px; line-height: 1.6; }
+.ev-empty { color: var(--muted); padding: 8px 0; }
+.ev-grp { display: grid; grid-template-columns: 110px 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); cursor: pointer; }
+.ev-grp:first-child { border-top: none; }
+.ev-grp:hover .ev-gd b { text-decoration: underline; }
+.ev-gd b { display: block; font: 600 14px "JetBrains Mono", monospace; }
+.ev-gd span { font-size: 12px; color: var(--muted); }
+.ev-gl div { padding: 2px 0; }
+@media (max-width: 760px) { .ev-grp { grid-template-columns: 1fr; gap: 4px; } }
