@@ -61,7 +61,7 @@
   const initCall = view('call', async () => {
     try {
       const c = await (await fetch('data/calls.json', { cache: 'no-cache' })).json();
-      return { TAGS: {}, E: c.map((x) => ({ date: x.date, time: x.time, title: `${x.name}（${x.code}）`, tag: x.industry || '',
+      return { TAGS: {}, E: c.map((x) => ({ date: x.date, time: x.time, title: `${x.name}（${x.code}）`,
         note: [x.info, x.place].filter(Boolean).join(' · ') })) };
     } catch (e) { return { E: [], TAGS: {} }; }
   });
