@@ -2,11 +2,13 @@
   --bg: #0d1117; --panel: #151b23; --line: #263040; --text: #e6edf3; --muted: #8b98a8;
   --up: #f23645; --down: #089981; --b5: #f5a524; --b20: #4c8dff; --accent: #e6edf3;
   --grid: rgba(139,152,168,.10);
+  --tab-on: #e07a35; --tab-on-text: #ffffff; --tab-soft: rgba(224,122,53,.22); --tab-soft-text: #f3b183;
 }
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
-    --bg: #f6f7f9; --panel: #ffffff; --line: #e3e7ed; --text: #111827; --muted: #6b7280;
-    --b5: #d48806; --b20: #2563eb; --accent: #111827; --grid: rgba(17,24,39,.06);
+    --bg: #f8f0e5; --panel: #fffaf3; --line: #eadcc8; --text: #2a2118; --muted: #7c6c5c;
+    --b5: #d48806; --b20: #2563eb; --accent: #2a2118; --grid: rgba(120,80,30,.08);
+    --tab-on: #e07a35; --tab-on-text: #ffffff; --tab-soft: #f6dcc4; --tab-soft-text: #8a3f0e;
   }
 }
 * { box-sizing: border-box; }
@@ -384,3 +386,11 @@ button.cal-day:hover { border-color: var(--b20); }
 .subtabs[hidden], .sgrp[hidden] { display: none; }
 .sgrp { display: flex; gap: 4px; }
 .subtabs .tab { font-size: 13px; padding: 5px 12px; }
+
+/* 主頁籤、子頁籤置中；目前所在頁籤以底色標示 */
+.top .maintabs, .top .subtabs { flex: 0 0 100%; justify-content: safe center; }
+.top .sgrp { justify-content: safe center; }
+.mtab.active { background: var(--tab-on); color: var(--tab-on-text); border-color: var(--tab-on); }
+.mtab:not(.active):hover { background: var(--tab-soft); color: var(--tab-soft-text); }
+.subtabs .tab.active { background: var(--tab-soft); color: var(--tab-soft-text); border-color: transparent; font-weight: 700; }
+.subtabs .tab:not(.active):hover { color: var(--text); }
