@@ -1,4 +1,4 @@
-// 行事曆：小日曆點選日期，右側顯示當日事件與 30 天內即將到來的事件（資料：assets/events.json）
+// 行事曆：小日曆點選日期，右側顯示當日事件（資料：assets/events.json）
 (function () {
   const $ = (id) => document.getElementById(id);
   const WK = '日一二三四五六';
@@ -21,8 +21,7 @@
     for (let i = 1; i <= n; i++) {
       const d = `${ym}-${String(i).padStart(2, '0')}`, ev = on(d), w = (first.getUTCDay() + i - 1) % 7;
       const cls = ['cal-day', ev.length ? 'has' : '', d === today ? 'today' : '', d === sel ? 'sel' : '', w === 0 || w === 6 ? 'off' : ''].join(' ');
-      const dots = [...new Set(ev.map((e) => e.tag))].slice(0, 4).map((t) => `<s style="--c:${color(t)}"></s>`).join('');
-      h += `<button class="${cls}" data-d="${d}" title="${ev.map((e) => esc(e.title)).join('\n')}"><b>${i}</b><span class="dots">${dots}</span></button>`;
+      h += `<button class="${cls}" data-d="${d}" title="${ev.map((e) => esc(e.title)).join('\n')}"><b>${i}</b></button>`;
     }
     $('ev-days').innerHTML = h;
     $('ev-days').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => pick(b.dataset.d)));
@@ -39,15 +38,6 @@
     $('ev-list').innerHTML = ev.length ? ev.map(item).join('') : '<div class="ev-empty">這一天沒有事件</div>';
   }
 
-  function upcoming() {
-    const ds = [...new Set(E.map((e) => e.date))].filter((d) => { const n = diff(d, today); return n >= 0 && n <= 30; }).sort();
-    $('ev-upcoming').innerHTML = ds.map((d) => `<div class="ev-grp" data-d="${d}">
-        <div class="ev-gd"><b>${d.slice(5).replace('-', '/')}（${WK[dt(d).getUTCDay()]}）</b><span>${rel(d)}</span></div>
-        <div class="ev-gl">${on(d).map((e) => `<div><span class="ev-tag" style="--c:${color(e.tag)}">${esc(e.tag || '其他')}</span>${e.time ? `<span class="muted">${esc(e.time)}</span> ` : ''}${esc(e.title)}</div>`).join('')}</div>
-      </div>`).join('') || '<div class="ev-empty">30 天內沒有事件</div>';
-    $('ev-upcoming').querySelectorAll('.ev-grp').forEach((g) => g.addEventListener('click', () => pick(g.dataset.d)));
-  }
-
   function pick(d) { sel = d; ym = d.slice(0, 7); cal(); day(); }
   function shift(k) {
     let [y, m] = ym.split('-').map(Number); m += k;
@@ -60,11 +50,16 @@
     if (started) return;
     started = true;
     try { const j = await (await fetch('assets/events.json', { cache: 'no-cache' })).json(); E = j.events || []; TAGS = j.tags || {}; } catch (e) { E = []; }
+    try {
+      const c = await (await fetch('data/calls.json', { cache: 'no-cache' })).json();
+      E = E.concat(c.map((x) => ({ date: x.date, time: x.time, tag: '法說', title: `${x.name}（${x.code}）法說會`,
+        note: [x.info, x.place].filter(Boolean).join(' · ') })));
+    } catch (e) { /* 尚無法說會資料 */ }
     $('ev-legend').innerHTML = Object.keys(TAGS).map((t) => `<span style="--c:${TAGS[t]}">${esc(t)}</span>`).join('');
     $('ev-prev').addEventListener('click', () => shift(-1));
     $('ev-next').addEventListener('click', () => shift(1));
     $('ev-today').addEventListener('click', () => pick(today));
-    pick(today); upcoming();
+    pick(today);
   }
   document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => { if (t.dataset.tab === 'cal') init(); }));
 })();

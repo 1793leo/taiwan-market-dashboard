@@ -23,6 +23,7 @@ import etf_adjust
 import trust
 import inst
 import margin
+import calls
 
 ROOT = Path(__file__).resolve().parent.parent
 WINDOWS = (5, 20)
@@ -139,6 +140,7 @@ def build(data: Path, site: Path, start: dt.date | None = None):
     trust.write(data, site)
     inst.write(data, site)
     margin.write(data, site)
+    calls.write(data, site)
     write_intraday(data, site)
     bl = data / "broker" / "latest.json"
     if bl.exists():

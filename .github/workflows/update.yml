@@ -9,6 +9,8 @@ on:
     - cron: "3 8 * * 1-5"
     # 13:03 UTC = 台北 21:03：鉅額交易
     - cron: "3 13 * * 1-5"
+    # 22:07 UTC = 台北 06:07（每天）：法說會行事曆
+    - cron: "7 22 * * *"
   push:
     branches: [main]
     paths-ignore: ["data/**"]

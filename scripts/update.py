@@ -28,6 +28,7 @@ import etf  # noqa: E402
 import trust  # noqa: E402
 import inst  # noqa: E402
 import margin  # noqa: E402
+import calls  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -188,6 +189,10 @@ def main():
             margin.update(DATA, log)
         except Exception as e:  # noqa: BLE001
             log(f"融資資料更新失敗 {e}")
+        try:
+            calls.update(DATA, log)
+        except Exception as e:  # noqa: BLE001
+            log(f"法說會更新失敗 {e}")
     build.build(DATA, Path(args.site), start)
 
 

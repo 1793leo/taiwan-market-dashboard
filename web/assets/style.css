@@ -9,10 +9,10 @@
    - v3-paper 「版本3紙」：米白紙張底色＋細微紙紋 */
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
-    --bg: #f4efe3; --panel: #fbf8f1; --line: #e3dccd; --text: #2b2720; --muted: #776f62;
-    --b5: #d48806; --b20: #2563eb; --accent: #2b2720; --grid: rgba(90,70,40,.06);
-    --tab-on: #e6dece; --tab-on-text: #2b2720; --tab-soft: #ede7da; --tab-soft-text: #2b2720;
-    --paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .38 0 0 0 0 .26 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    --bg: #f9f7f1; --panel: #fdfcf8; --line: #e9e5dc; --text: #1f2328; --muted: #6b7078;
+    --b5: #d48806; --b20: #2563eb; --accent: #1f2328; --grid: rgba(60,60,60,.06);
+    --tab-on: #ebe8e1; --tab-on-text: #1f2328; --tab-soft: #f1eee8; --tab-soft-text: #1f2328;
+    --paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .40 0 0 0 0 .32 0 0 0 .045 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
   :root[data-palette="v2-orange"]:not([data-theme="dark"]) {
     --bg: #f7f4ee; --panel: #fffdf9; --line: #e6e0d6; --text: #23201b; --muted: #736c63;
