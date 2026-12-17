@@ -24,7 +24,6 @@ import twdata  # noqa: E402
 import build  # noqa: E402
 import block  # noqa: E402
 import cb  # noqa: E402
-import post  # noqa: E402
 import etf  # noqa: E402
 import trust  # noqa: E402
 import inst  # noqa: E402
@@ -179,7 +178,6 @@ def main():
         # 鉅額交易：至少保留 25 分鐘，避免被個股回補用完時間
         block.update(DATA, days, max(deadline, time.time() + 25 * 60), log)
         cb.update(DATA, days, log, max(deadline, time.time() + 20 * 60))
-        post.update(DATA, days, log)
         etf.update(DATA, log)
         trust.update(DATA, log)
         try:

@@ -135,10 +135,21 @@ def write(data: Path, site: Path):
 
 
 # ---------------------------------------------------------------- 外資操作異常股
+def tick(x: float) -> float:
+    return 0.01 if x < 10 else 0.05 if x < 50 else 0.1 if x < 100 else 0.5 if x < 500 else 1 if x < 1000 else 5
+
+
+def limit_up_price(ref: float) -> float:
+    """漲停價：參考價 × 1.1 以下、符合該價位升降單位的最高價"""
+    import math
+    raw = ref * 1.1
+    t = tick(raw)
+    return round(math.floor(raw / t + 1e-9) * t, 2)
+
+
 def limit_down_price(ref: float) -> float:
     """跌停價：參考價 × 0.9 以上、符合該價位升降單位的最低價"""
     import math
-    from post import tick
     raw = ref * 0.9
     t = tick(raw)
     return round(math.ceil(raw / t - 1e-9) * t, 2)
@@ -146,7 +157,6 @@ def limit_down_price(ref: float) -> float:
 
 def write_anom(data: Path, site: Path):
     """當日收盤漲停且外資賣超、或收盤跌停且外資買超的普通股"""
-    from post import limit_up_price
     days = {}
     for p in sorted((data / "inst").glob("20*.csv")):
         d = p.stem

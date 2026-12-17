@@ -3,11 +3,30 @@
   const C = { up: css('--up'), down: css('--down'), b5: css('--b5'), b20: css('--b20'),
     text: css('--text'), muted: css('--muted'), grid: css('--grid'), line: css('--line') };
 
-  // ---------- tabs
+  // ---------- tabs：主頁籤（★）→ 子頁籤（只在點進主頁籤後顯示；只有一個子頁籤的主頁籤不顯示子頁籤列）
   document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => {
     document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('active', x === t));
     document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === 'tab-' + t.dataset.tab));
   }));
+  const lastSub = {};
+  const sub = document.getElementById('subtabs');
+  document.querySelectorAll('.mtab').forEach((m) => m.addEventListener('click', () => {
+    document.querySelectorAll('.mtab').forEach((x) => x.classList.toggle('active', x === m));
+    let n = 0;
+    document.querySelectorAll('.sgrp').forEach((g) => {
+      const on = g.dataset.g === m.dataset.g;
+      g.hidden = !on;
+      if (on) n = g.querySelectorAll('.tab').length;
+    });
+    sub.hidden = n <= 1;
+    const grp = document.querySelector(`.sgrp[data-g="${m.dataset.g}"]`);
+    const t = grp.querySelector(`.tab[data-tab="${lastSub[m.dataset.g]}"]`) || grp.querySelector('.tab');
+    t.click();
+  }));
+  document.querySelectorAll('.sgrp .tab').forEach((t) => t.addEventListener('click', () => {
+    lastSub[t.closest('.sgrp').dataset.g] = t.dataset.tab;
+  }));
+  sub.hidden = true;
 
   // ---------- data
   const res = await fetch('data/dashboard.json', { cache: 'no-cache' });

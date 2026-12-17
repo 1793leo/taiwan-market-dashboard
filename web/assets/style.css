@@ -374,3 +374,13 @@ button.cal-day:hover { border-color: var(--b20); }
 .in2-table td.r, .in2-table th.r { text-align: right; }
 .in2-table .code { color: var(--muted); font-size: 12px; margin-left: 4px; }
 .in2-star { color: #f5a524; margin-right: 3px; }
+
+/* 主頁籤／子頁籤 */
+.mtab { background: none; border: 1px solid transparent; color: var(--muted); padding: 7px 16px; border-radius: 8px;
+  cursor: pointer; font: inherit; font-weight: 700; white-space: nowrap; flex: none; }
+.mtab:hover { color: var(--text); }
+.mtab.active { color: var(--text); border-color: var(--line); background: var(--panel); }
+.top .subtabs { flex: 0 0 100%; margin: -4px 0 -6px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.subtabs[hidden], .sgrp[hidden] { display: none; }
+.sgrp { display: flex; gap: 4px; }
+.subtabs .tab { font-size: 13px; padding: 5px 12px; }

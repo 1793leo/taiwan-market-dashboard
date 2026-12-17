@@ -18,7 +18,6 @@ import pandas as pd
 import hot
 import block
 import cb
-import post
 import etf
 import etf_adjust
 import trust
@@ -135,7 +134,6 @@ def build(data: Path, site: Path, start: dt.date | None = None):
     hot.write(data, site)
     block.write(data, site)
     cb.write(data, site)
-    post.write(data, site)
     etf.write(data, site)
     etf_adjust.build(site)
     trust.write(data, site)
