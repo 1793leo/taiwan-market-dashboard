@@ -4,11 +4,25 @@
   --grid: rgba(139,152,168,.10);
   --tab-on: #2b3443; --tab-on-text: #e6edf3; --tab-soft: #1f2632; --tab-soft-text: #e6edf3;
 }
+/* 淺色配色版本（在 <html data-palette="…"> 指定；未指定時用預設 v3 紙質米白）
+   - v2-orange「版本2橘」：#f7f4ee 底、#fffdf9 卡片，淡米色頁籤底
+   - v3-paper 「版本3紙」：米白紙張底色＋細微紙紋 */
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
+    --bg: #f4efe3; --panel: #fbf8f1; --line: #e3dccd; --text: #2b2720; --muted: #776f62;
+    --b5: #d48806; --b20: #2563eb; --accent: #2b2720; --grid: rgba(90,70,40,.06);
+    --tab-on: #e6dece; --tab-on-text: #2b2720; --tab-soft: #ede7da; --tab-soft-text: #2b2720;
+    --paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .38 0 0 0 0 .26 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  :root[data-palette="v2-orange"]:not([data-theme="dark"]) {
     --bg: #f7f4ee; --panel: #fffdf9; --line: #e6e0d6; --text: #23201b; --muted: #736c63;
     --b5: #d48806; --b20: #2563eb; --accent: #23201b; --grid: rgba(80,60,30,.06);
     --tab-on: #e4dacb; --tab-on-text: #23201b; --tab-soft: #eee8de; --tab-soft-text: #23201b;
+    --paper: none;
+  }
+  :root:not([data-theme="dark"]) body { background-image: var(--paper); background-attachment: fixed; }
+  :root:not([data-theme="dark"]) .card, :root:not([data-theme="dark"]) .ct-col, :root:not([data-theme="dark"]) .chartbox {
+    box-shadow: 0 1px 2px rgba(90,70,40,.06), 0 2px 10px rgba(90,70,40,.04);
   }
 }
 * { box-sizing: border-box; }
