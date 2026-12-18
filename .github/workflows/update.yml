@@ -51,9 +51,15 @@ jobs:
       # 推送只改了 web/（顏色、文字、排版）時：不重抓資料，直接用現有資料建站部署（約 1 分鐘）
       - name: 判斷是否只改網頁
         id: mode
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [ "${{ github.event_name }}" = "push" ] && \
-             jq -e '[.commits[] | (.added + .modified + .removed)[]] | length > 0 and all(startswith("web/"))' "$GITHUB_EVENT_PATH" >/dev/null; then
+          files=""
+          if [ "${{ github.event_name }}" = "push" ]; then
+            files=$(gh api "repos/${{ github.repository }}/compare/${{ github.event.before }}...${{ github.event.after }}" --jq '.files[].filename' 2>/dev/null || true)
+          fi
+          echo "$files"
+          if [ -n "$files" ] && ! echo "$files" | grep -qv '^web/'; then
             echo "web_only=true" >> "$GITHUB_OUTPUT"; echo "只改網頁：略過抓資料"
           else
             echo "web_only=false" >> "$GITHUB_OUTPUT"
