@@ -9,7 +9,7 @@
     $('rs-body').innerHTML = rows.map((r, i) => `<tr>
       <td class="muted">${i + 1}</td><td>${r.code} ${r.name}${r.mkt === '上櫃' ? '<span class="code">櫃</span>' : ''}</td>
       <td class="r">${fmt(r.close)}</td><td class="r">${sg(r.chg, 2)}</td><td class="r hide-sm">${r.avg20.toLocaleString('zh-TW')}</td>
-      <td class="r">${sg(r.r3)}</td><td class="r hide-sm">${sg(r.r6)}</td><td class="r">${sg(r.r12)}</td>
+      <td class="r hide-sm">${sg(r.r1)}</td><td class="r">${sg(r.r3)}</td><td class="r">${sg(r.r6)}</td>
       <td class="r"><b>${r.rs}</b></td></tr>`).join('')
       || '<tr><td colspan="9" class="muted">沒有符合條件的個股</td></tr>';
     $('rs-status').textContent = `${J.date} · 母體 ${J.universe.toLocaleString('zh-TW')} 檔 · 符合 ${rows.length} 檔`;
