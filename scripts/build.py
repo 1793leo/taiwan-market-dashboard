@@ -25,6 +25,7 @@ import inst
 import margin
 import calls
 import revenue
+import rs
 
 ROOT = Path(__file__).resolve().parent.parent
 WINDOWS = (5, 20)
@@ -143,6 +144,7 @@ def build(data: Path, site: Path, start: dt.date | None = None):
     margin.write(data, site)
     calls.write(data, site)
     revenue.write(data, site)
+    rs.write(data, site)
     write_intraday(data, site)
     bl = data / "broker" / "latest.json"
     if bl.exists():
