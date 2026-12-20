@@ -1,5 +1,5 @@
 """
-營收好：最近一個已公布月份營收年增率 > 50%，且最近交易日成交量 > 1,000 張的上市櫃普通股。
+營收好：最近一個已公布月份營收年增率 > 30%，且最近交易日成交量 > 1,000 張的上市櫃普通股。
   月營收：公開資訊觀測站 t21sc03 月營收彙總表（上市 sii、上櫃 otc；國內、KY 公司），存 data/revenue/YYYY-MM.csv
   成交量、收盤：data/stocks
   網站輸出：data/revenue.json
@@ -17,7 +17,7 @@ import requests
 
 UA = {"User-Agent": "Mozilla/5.0"}
 TPE = dt.timezone(dt.timedelta(hours=8))
-MIN_YOY = 50.0
+MIN_YOY = 30.0
 MIN_LOTS = 1000
 
 
