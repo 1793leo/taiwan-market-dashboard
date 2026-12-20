@@ -1,4 +1,4 @@
-// 營收好：最近一個月營收年增 > 50%、成交量 > 1,000 張
+// 營收好大戶持股增加：營收年增 > 30%、成交量 > 1,000 張、400 張大戶持股週增 > 0.5 個百分點
 (function () {
   const $ = (id) => document.getElementById(id);
   const fmt = (n, d = 2) => n == null ? '—' : n.toLocaleString('zh-TW', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -9,9 +9,9 @@
     $('rv-body').innerHTML = rows.map((r, i) => `<tr>
       <td class="muted">${i + 1}</td><td>${r.code} ${r.name}${r.mkt === '上櫃' ? '<span class="code">櫃</span>' : ''}</td>
       <td class="r">${fmt(r.close)}</td><td class="r">${sg(r.chg)}</td><td class="r">${r.lots.toLocaleString('zh-TW')}</td>
-      <td class="r hide-sm">${fmt(r.rev)}</td><td class="r hide-sm">${sg(r.pyoy)}</td><td class="r"><b>${sg(r.yoy)}</b></td></tr>`).join('')
-      || '<tr><td colspan="8" class="muted">沒有符合條件的個股</td></tr>';
-    $('rv-status').textContent = `${+J.month.slice(5)} 月營收 · ${J.date} 成交量 · ${rows.length} 檔`;
+      <td class="r hide-sm">${fmt(r.rev)}</td><td class="r hide-sm">${sg(r.pyoy)}</td><td class="r hide-sm">${fmt(r.big)}%</td><td class="r">${sg(r.bigd)}</td><td class="r"><b>${sg(r.yoy)}</b></td></tr>`).join('')
+      || '<tr><td colspan="10" class="muted">沒有符合條件的個股</td></tr>';
+    $('rv-status').textContent = `${+J.month.slice(5)} 月營收 · ${J.date} 成交量 · 集保 ${J.tdcc_prev ? J.tdcc_prev.slice(4, 6) + '/' + J.tdcc_prev.slice(6) + '→' + J.tdcc.slice(4, 6) + '/' + J.tdcc.slice(6) : '—'} · ${rows.length} 檔`;
   }
   let started = false;
   async function init() {

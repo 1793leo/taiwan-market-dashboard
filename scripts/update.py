@@ -198,6 +198,10 @@ def main():
             revenue.update(DATA, log)
         except Exception as e:  # noqa: BLE001
             log(f"月營收更新失敗 {e}")
+        try:
+            revenue.update_tdcc(DATA, log)
+        except Exception as e:  # noqa: BLE001
+            log(f"集保大戶持股更新失敗 {e}")
     build.build(DATA, Path(args.site), start)
 
 

@@ -44,7 +44,7 @@
       <button class="tab" data-tab="inst" role="tab">法人買賣超</button>
       <button class="tab" data-tab="fanom" role="tab">外資操作異常股</button>
       <button class="tab" data-tab="margin" role="tab">融資鎖碼股</button>
-      <button class="tab" data-tab="rev" role="tab">營收好</button>
+      <button class="tab" data-tab="rev" role="tab">營收好大戶持股增加</button>
       <button class="tab" data-tab="rs" role="tab">RS強勢</button>
     </div>
   </nav>
@@ -258,11 +258,11 @@
     </div>
     <div class="ct-col bk-box">
       <table class="bk-table in2-table">
-        <thead><tr><th>#</th><th>名稱</th><th class="r">收盤</th><th class="r">漲跌</th><th class="r">成交量(張)</th><th class="r hide-sm" id="rv-hrev">月營收(億)</th><th class="r hide-sm" id="rv-hp">上月年增</th><th class="r" id="rv-hy">營收年增</th></tr></thead>
+        <thead><tr><th>#</th><th>名稱</th><th class="r">收盤</th><th class="r">漲跌</th><th class="r">成交量(張)</th><th class="r hide-sm" id="rv-hrev">月營收(億)</th><th class="r hide-sm" id="rv-hp">上月年增</th><th class="r hide-sm">400張大戶持股</th><th class="r">大戶週增減</th><th class="r" id="rv-hy">營收年增</th></tr></thead>
         <tbody id="rv-body"></tbody>
       </table>
     </div>
-    <p class="note">條件：最近一個已公布月份的營收年增率 ＞ 30%，且最近一個交易日成交量 ＞ 1,000 張（上市櫃普通股），依營收年增率由高到低排序。資料來源：公開資訊觀測站月營收彙總表（每月 10 日前公布，晚公布或更正者每日補抓）；每個交易日盤後更新。</p>
+    <p class="note">條件：最近一個已公布月份的營收年增率 ＞ 30%、最近一個交易日成交量 ＞ 1,000 張，且 400 張以上大戶持股比例較上週增加 ＞ 0.5 個百分點（上市櫃普通股），依營收年增率由高到低排序。大戶持股＝集保股權分散表持股 400,001 股以上（分級 12～15）占集保庫存比例，每週五資料、週末公布。資料來源：公開資訊觀測站月營收彙總表、集保結算所股權分散表；每個交易日盤後更新。</p>
   </section>
 
   <section id="tab-rs" class="panel">
