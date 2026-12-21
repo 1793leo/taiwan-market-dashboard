@@ -439,3 +439,4 @@ button.cal-day:hover { border-color: var(--b20); }
 .ev-gd span { font-size: 12px; color: var(--muted); }
 .ev-gl div { padding: 2px 0; }
 @media (max-width: 760px) { .ev-grp { grid-template-columns: 1fr; gap: 4px; } }
+.in2-legend { font-size: 13px; color: var(--muted); }

@@ -7,7 +7,9 @@
   const wk = (d) => '日一二三四五六'[new Date(d + 'T00:00:00+08:00').getDay()];
 
   function render() {
-    const d = $('fa-date').value, all = J.days[d] || [];
+    const d = $('fa-date').value;
+    // 當日成交量 > 1,000 張且 |外資買賣超 ÷ 成交量| > 5%
+    const all = (J.days[d] || []).filter((r) => r.vol > 1000 && Math.abs(r.flots) / r.vol > 0.05);
     const rows = all.filter((r) => !typ || (typ === 'up') === r.up);
     const nu = all.filter((r) => r.up).length;
     $('fa-status').textContent = `漲停外資賣超 ${nu} 檔 · 跌停外資買超 ${all.length - nu} 檔`;
@@ -16,9 +18,9 @@
       <td>${r.name}<span class="code">${r.code}${r.mkt === '上櫃' ? '櫃' : ''}</span></td>
       <td class="r">${fmt(r.close)}</td><td class="r">${sg(r.chg, 2)}%</td>
       <td class="r">${sg(r.flots)}</td><td class="r hide-sm">${sg(r.tlots)}</td>
-      <td class="r hide-sm">${r.vol == null ? '—' : r.vol.toLocaleString('zh-TW')}</td>
+      <td class="r hide-sm">${r.vol == null ? '—' : r.vol.toLocaleString('zh-TW')}</td><td class="r hide-sm">${fmt(Math.abs(r.flots) / r.vol * 100, 1)}%</td>
       <td class="r"><b>${sg(r.famt, 2)}</b></td></tr>`).join('')
-      || '<tr><td colspan="8" class="muted">這天沒有符合條件的個股</td></tr>';
+      || '<tr><td colspan="9" class="muted">這天沒有符合條件的個股</td></tr>';
   }
 
   let started = false;
