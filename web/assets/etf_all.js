@@ -63,8 +63,10 @@
     const dec = by.filter((b) => b[2] != null && b[2] < 0).sort((a, b) => a[2] - b[2]);
     const head = `<div class="ea-sum">今日 <b class="up">${inc.length} 檔增持</b>（${sgn(inc.reduce((a, b) => a + b[2], 0))} 張）
       · <b class="down">${dec.length} 檔減持</b>（${sgn(dec.reduce((a, b) => a + b[2], 0))} 張）</div>`;
+    const hold = by.filter((b) => b[1] > 0).sort((a, b) => b[1] - a[1]);
     return head + `<div class="ea-grps">` + grp('增持', 'inc', inc, true) + grp('減持', 'dec', dec, true)
-      + (inc.length || dec.length ? '' : '<p class="muted">今日沒有 ETF 增持或減持</p>') + `</div>`;
+      + (inc.length || dec.length ? '' : '<p class="muted">今日沒有 ETF 增持或減持</p>') + `</div>`
+      + `<div class="ea-grps ea-hold">` + grp('持有此股的 ETF', 'hold', hold, false) + `</div>`;
   }
 
   function render() {
